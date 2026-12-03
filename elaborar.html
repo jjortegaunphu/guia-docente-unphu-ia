@@ -335,6 +335,49 @@ footer{
   cursor: wait;
 }
 
+#progresoPrograma {
+  margin-top: 20px;
+  padding: 18px;
+  background: #e9f4f1;
+  border-left: 4px solid #006b54;
+  border-radius: 8px;
+  color: #004c3f;
+}
+
+#progresoPrograma.oculto {
+  display: none;
+}
+
+#progresoPrograma p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.barra-programa {
+  height: 12px;
+  background: #cbded8;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.barra-programa-animada {
+  width: 35%;
+  height: 100%;
+  background: #006b54;
+  border-radius: 20px;
+  animation: progresoProgramaAnimacion 1.4s ease-in-out infinite;
+}
+
+@keyframes progresoProgramaAnimacion {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(290%); }
+}
+
+#btnContinuarSemana1:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+  
 </style>
 </head> 
 
@@ -1011,12 +1054,26 @@ ETAPA 3 - PROGRAMA DE LA ASIGNATURA Y REA
   </button>
 
   <button
-    type="button"
-    class="boton"
-    onclick="continuarSemana1()"
-  >
-    Continuar a Semana 1
-  </button>
+  id="btnContinuarSemana1"
+  type="button"
+  class="boton"
+  onclick="continuarSemana1()"
+>
+  Continuar a Semana 1
+</button>
+
+<div id="progresoPrograma" class="oculto" role="status" aria-live="polite">
+  <strong>Procesando programa de la asignatura...</strong>
+
+  <p>
+    Estamos identificando los REA oficiales y la bibliografía.
+    Por favor, espere y no cierre esta página.
+  </p>
+
+  <div class="barra-programa">
+    <div class="barra-programa-animada"></div>
+  </div>
+</div>
 
 </section>
   <!-- ==================================================
@@ -3032,8 +3089,24 @@ if (!existeREA) {
   const inputArchivo =
     document.getElementById("archivoPrograma");
 
-  const archivo =
+    const archivo =
     inputArchivo.files[0];
+
+  const botonContinuar =
+    document.getElementById("btnContinuarSemana1");
+
+  const progresoPrograma =
+    document.getElementById("progresoPrograma");
+
+  botonContinuar.disabled = true;
+  progresoPrograma.classList.remove("oculto");
+
+  // Mostrar la barra antes de iniciar el procesamiento
+  await new Promise(resolve => {
+    requestAnimationFrame(() => {
+      setTimeout(resolve, 0);
+    });
+  });
 
   try {
 
@@ -3068,12 +3141,18 @@ if (!existeREA) {
       errorPrograma
     );
 
-    mostrarError3(
+        mostrarError3(
       errorPrograma.message ||
       "No fue posible procesar el Programa de la Asignatura."
     );
 
     return;
+
+  } finally {
+
+    botonContinuar.disabled = false;
+    progresoPrograma.classList.add("oculto");
+
   }
 
 }
