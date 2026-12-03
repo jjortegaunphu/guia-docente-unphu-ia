@@ -4345,7 +4345,21 @@ function mostrarVistaFinalCronograma() {
   // PASO 1 COMPLETADO
   datosGuia.cronogramaCompletado = true;
 
-  datosGuia.sistemaEvaluacion.fuenteCronograma =
+  // Garantizar que exista el objeto del Sistema de Evaluación
+// sin sobrescribir los datos que ya contiene.
+if (
+  !datosGuia.sistemaEvaluacion ||
+  typeof datosGuia.sistemaEvaluacion !== "object" ||
+  Array.isArray(datosGuia.sistemaEvaluacion)
+) {
+  datosGuia.sistemaEvaluacion = {
+    generado: false,
+    actividades: []
+  };
+}
+
+// Conservar la preparación original del cronograma.
+datosGuia.sistemaEvaluacion.fuenteCronograma =
   prepararDatosSistemaEvaluacion();
   
   etapaActual = "vistaFinalCronograma";
