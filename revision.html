@@ -1409,24 +1409,157 @@ else{
 }
 
 
-function finalizarGuiaDocente() {
+async function solicitarAutorizacionEliminarGuia(guia) {
+  const datos = guia?.datosGuia || {};
+  const asignatura =
+    datos?.instrumentosEvaluacion?.fuente?.asignatura || {};
+
+  const nombre =
+    asignatura.nombre ||
+    datos?.configuracion?.nombreAsignatura ||
+    "Guía Docente";
+
+  const codigo =
+    asignatura.codigo ||
+    datos?.configuracion?.codigoAsignatura ||
+    "No disponible";
+
+  const fecha = guia.fechaFinalizacion
+    ? new Date(guia.fechaFinalizacion).toLocaleString("es-DO")
+    : "No disponible";
+
+  return new Promise(resolve => {
+    const fondo = document.createElement("div");
+    fondo.style.cssText =
+      "position:fixed;inset:0;z-index:99999;" +
+      "background:rgba(0,0,0,.65);display:flex;" +
+      "align-items:center;justify-content:center;padding:16px;";
+
+    const panel = document.createElement("div");
+    panel.style.cssText =
+      "background:white;color:#243238;max-width:540px;" +
+      "width:100%;max-height:90vh;overflow:auto;" +
+      "border-radius:12px;padding:24px;" +
+      "box-shadow:0 12px 40px #0004;";
+
+    const titulo = document.createElement("h2");
+    titulo.textContent = "⚠️ Almacenamiento insuficiente";
+
+    const aviso = document.createElement("p");
+    aviso.textContent =
+      "Para guardar la nueva guía, es necesario retirar " +
+      "la guía finalizada más antigua del historial de este " +
+      "navegador. Antes de autorizarlo, ábrala y descargue " +
+      "una copia en Word. Esta acción no se puede deshacer " +
+      "desde la aplicación.";
+
+    const info = document.createElement("p");
+    info.style.cssText =
+      "padding:12px;background:#f4f7f6;" +
+      "border-radius:8px;white-space:pre-line;";
+
+    info.textContent =
+      `Asignatura: ${nombre}\n` +
+      `Código: ${codigo}\n` +
+      `Finalizada: ${fecha}`;
+
+    const abrir = document.createElement("a");
+    abrir.href =
+      `revision.html?guia=${encodeURIComponent(guia.id)}`;
+    abrir.target = "_blank";
+    abrir.rel = "noopener noreferrer";
+    abrir.textContent =
+      "Abrir guía antigua para descargarla en Word";
+    abrir.style.cssText =
+      "display:block;margin:18px 0;color:#006b54;" +
+      "text-decoration:underline;font-weight:bold;";
+
+    const etiqueta = document.createElement("label");
+    etiqueta.style.cssText =
+      "display:flex;gap:10px;align-items:flex-start;" +
+      "margin:16px 0;";
+
+    const casilla = document.createElement("input");
+    casilla.type = "checkbox";
+
+    const texto = document.createElement("span");
+    texto.textContent =
+      "Confirmo que he descargado la guía o acepto " +
+      "expresamente eliminarla sin copia.";
+
+    etiqueta.append(casilla, texto);
+
+    const acciones = document.createElement("div");
+    acciones.style.cssText =
+      "display:flex;gap:10px;flex-wrap:wrap;";
+
+    const cancelar = document.createElement("button");
+    cancelar.type = "button";
+    cancelar.textContent = "Cancelar y conservar guía";
+    cancelar.style.background = "#64748b";
+
+    const eliminar = document.createElement("button");
+    eliminar.type = "button";
+    eliminar.textContent = "Autorizar eliminación";
+    eliminar.style.background = "#a11b1b";
+    eliminar.disabled = true;
+    eliminar.style.opacity = ".5";
+
+    casilla.addEventListener("change", () => {
+      eliminar.disabled = !casilla.checked;
+      eliminar.style.opacity = casilla.checked ? "1" : ".5";
+    });
+
+    const terminar = autorizado => {
+      fondo.remove();
+      resolve(autorizado);
+    };
+
+    cancelar.addEventListener(
+      "click",
+      () => terminar(false)
+    );
+
+    eliminar.addEventListener(
+      "click",
+      () => terminar(true)
+    );
+
+    acciones.append(cancelar, eliminar);
+    panel.append(
+      titulo,
+      aviso,
+      info,
+      abrir,
+      etiqueta,
+      acciones
+    );
+    fondo.append(panel);
+    document.body.append(fondo);
+  });
+}
+
+
+async function finalizarGuiaDocente() {
 
   if (!datosGuia || !respaldoGuia) {
     return;
   }
 
   const esEdicionHistoricaValida =
-  respaldoGuia.origen === "edicionGuiaFinalizada" &&
-  typeof respaldoGuia.idGuiaFinalizada === "string" &&
-  respaldoGuia.idGuiaFinalizada.trim() !== "";
+    respaldoGuia.origen === "edicionGuiaFinalizada" &&
+    typeof respaldoGuia.idGuiaFinalizada === "string" &&
+    respaldoGuia.idGuiaFinalizada.trim() !== "";
 
-if (
-  datosGuia.estadoGuia === "finalizada" &&
-  !esEdicionHistoricaValida
-) {
-  alert("Esta Guía Docente ya fue finalizada anteriormente.");
-  return;
-}
+  if (
+    datosGuia.estadoGuia === "finalizada" &&
+    !esEdicionHistoricaValida
+  ) {
+    alert(
+      "Esta Guía Docente ya fue finalizada anteriormente."
+    );
+    return;
+  }
 
   const esEdicionFinalizada =
     respaldoGuia.origen === "edicionGuiaFinalizada";
@@ -1443,6 +1576,7 @@ if (
     if (!Array.isArray(guiasGuardadas)) {
       throw new Error("El historial no es válido.");
     }
+
   } catch (error) {
     console.error(error);
     alert("No fue posible recuperar el historial de guías.");
@@ -1454,7 +1588,9 @@ if (
   if (esEdicionFinalizada) {
 
     if (!idOriginal) {
-      alert("No se encontró el identificador de la guía original.");
+      alert(
+        "No se encontró el identificador de la guía original."
+      );
       return;
     }
 
@@ -1531,29 +1667,18 @@ if (
     fechaFinalizacion: fechaOriginal
   };
 
- const historialAnterior =
-  localStorage.getItem("guiasDocentesFinalizadas");
+  const historialAnterior =
+    localStorage.getItem("guiasDocentesFinalizadas");
 
-const respaldoAnterior =
-  localStorage.getItem("respaldoGuiaDocente");
+  const respaldoAnterior =
+    localStorage.getItem("respaldoGuiaDocente");
 
-try {
+  const esCuota = error =>
+    error?.name === "QuotaExceededError" ||
+    error?.code === 22 ||
+    error?.code === 1014;
 
-  localStorage.setItem(
-    "guiasDocentesFinalizadas",
-    JSON.stringify(guiasGuardadas)
-  );
-
-  localStorage.setItem(
-    "respaldoGuiaDocente",
-    JSON.stringify(respaldoActualizado)
-  );
-
-} catch (error) {
-
-  console.error("Error al guardar la guía:", error);
-
-  try {
+  const restaurar = () => {
 
     if (historialAnterior === null) {
       localStorage.removeItem("guiasDocentesFinalizadas");
@@ -1572,31 +1697,152 @@ try {
         respaldoAnterior
       );
     }
+  };
 
-  } catch (errorRestauracion) {
+  // Preparar el historial sin borrar todavía las guías.
 
-    console.error(
-      "No fue posible restaurar completamente el almacenamiento:",
-      errorRestauracion
-    );
+  const historialPropuesto = [...guiasGuardadas];
 
-  }
-
-  alert(
-    "No fue posible completar el guardado. " +
-    "Verifique el almacenamiento antes de continuar."
+  const idsHistoricos = new Set(
+    JSON.parse(historialAnterior || "[]")
+      .map(guia => guia?.id)
   );
 
-  return;
-}
+  let guardado = false;
+  let huboAutorizaciones = false;
+
+  while (!guardado) {
+
+    try {
+
+      localStorage.setItem(
+        "guiasDocentesFinalizadas",
+        JSON.stringify(historialPropuesto)
+      );
+
+      localStorage.setItem(
+        "respaldoGuiaDocente",
+        JSON.stringify(respaldoActualizado)
+      );
+
+      guardado = true;
+
+    } catch (error) {
+
+      console.error("Error al guardar la guía:", error);
+
+      try {
+        restaurar();
+      } catch (errorRestauracion) {
+
+        console.error(
+          "No fue posible restaurar completamente " +
+          "el almacenamiento:",
+          errorRestauracion
+        );
+
+        alert(
+          "Error crítico al restaurar el almacenamiento. " +
+          "No cierre esta pestaña y conserve una copia " +
+          "de sus datos."
+        );
+
+        return;
+      }
+
+      if (!esCuota(error)) {
+        alert(
+          "No fue posible completar el guardado por " +
+          "un error distinto al espacio disponible."
+        );
+        return;
+      }
+
+      // Buscar las guías antiguas, excluyendo
+      // la guía histórica que se está editando.
+
+      const candidatas = historialPropuesto
+        .filter(
+          guia =>
+            guia?.id &&
+            guia?.datosGuia &&
+            (
+              !esEdicionFinalizada ||
+              guia.id !== idOriginal
+            )
+        )
+        .sort((a, b) => {
+
+          const fechaA =
+            Date.parse(a.fechaFinalizacion || "") || 0;
+
+          const fechaB =
+            Date.parse(b.fechaFinalizacion || "") || 0;
+
+          return fechaA - fechaB;
+        });
+
+      // No seleccionar la nueva guía como candidata.
+
+      const antiguas = candidatas.filter(
+        guia =>
+          esEdicionFinalizada ||
+          idsHistoricos.has(guia.id)
+      );
+
+      if (antiguas.length === 0) {
+
+        alert(
+          "No queda ninguna guía histórica que pueda " +
+          "retirarse. La guía actual sigue disponible " +
+          "en su respaldo de trabajo."
+        );
+
+        return;
+      }
+
+      const antigua = antiguas[0];
+
+      // Solicitar autorización antes de eliminar.
+
+      const autorizado =
+        await solicitarAutorizacionEliminarGuia(antigua);
+
+      if (!autorizado) {
+
+        alert(
+          "Operación cancelada. No se eliminó ninguna " +
+          "guía del historial."
+        );
+
+        return;
+      }
+
+      const posicion = historialPropuesto.findIndex(
+        guia => guia.id === antigua.id
+      );
+
+      historialPropuesto.splice(posicion, 1);
+
+      huboAutorizaciones = true;
+    }
+  }
 
   datosGuia = datosActualizados;
   respaldoGuia = respaldoActualizado;
 
   alert(
     esEdicionFinalizada
-      ? "Los cambios se guardaron en la guía finalizada original."
-      : "La Guía Docente ha sido finalizada correctamente."
+      ? "Los cambios se guardaron en la guía " +
+        "finalizada original."
+      : "La Guía Docente ha sido finalizada " +
+        "correctamente." +
+        (
+          huboAutorizaciones
+            ? " Se retiraron del historial únicamente " +
+              "las guías antiguas autorizadas."
+            : ""
+        )
   );
 
   document.getElementById("revisionGuia")
@@ -1605,6 +1851,7 @@ try {
   document.getElementById("guiaFinalizada")
     .style.display = "block";
 }
+
 
 
 function construirDatosGeneralesWordMaestro(){
