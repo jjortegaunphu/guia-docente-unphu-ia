@@ -665,7 +665,7 @@ oninput="actualizarSemanasHospitalaria()"
 
 <div class="campo">
 
-<label class="titulo" for="frecuencia">
+<label class="titulo" for="frecuencia" id="tituloFrecuencia">
 ¿Cuántas clases por semana se impartirá la asignatura?
 </label>
 
@@ -676,7 +676,7 @@ min="1"
 placeholder="Ejemplo: 2"
 >
 
-<div class="nota">
+<div class="nota" id="notaFrecuencia">
 Esta información permitirá organizar cada semana en Clase 1,
 Clase 2, Clase 3... según corresponda y diversificar las
 metodologías y actividades.
@@ -1643,6 +1643,7 @@ function configurarTipo(){
 
   document.getElementById("semanasPostgrado").value = "";
  document.getElementById("modalidadPostgrado").value = "";
+  actualizarTextoFrecuencia();
 
   document.getElementById("semanasHospitalaria").value="";
 
@@ -1955,6 +1956,44 @@ else if(tipo==="cienciasClinicas"){
 CONFIGURACIÓN DE POSTGRADO
 ================================================== */
 
+
+function actualizarTextoFrecuencia() {
+
+  const tipo =
+    document.getElementById("tipoAsignatura").value;
+
+  const modalidad =
+    document.getElementById("modalidadPostgrado").value;
+
+  const titulo =
+    document.getElementById("tituloFrecuencia");
+
+  const nota =
+    document.getElementById("notaFrecuencia");
+
+  if (tipo === "postgrado" && modalidad === "virtual") {
+
+    titulo.textContent =
+      "¿Cuántos bloques de actividades formativas se organizarán por semana?";
+
+    nota.textContent =
+      "Esta información permitirá organizar las actividades asincrónicas " +
+      "en Moodle, incluyendo interacción virtual (HIV), prácticas virtuales " +
+      "(HPV) e investigación (HI), según corresponda.";
+
+  } else {
+
+    titulo.textContent =
+      "¿Cuántas clases por semana se impartirá la asignatura?";
+
+    nota.textContent =
+      "Esta información permitirá organizar cada semana en Clase 1, " +
+      "Clase 2, Clase 3... según corresponda y diversificar las " +
+      "metodologías y actividades.";
+  }
+}
+
+  
 function actualizarPostgrado() {
 
   const duracion =
@@ -1962,6 +2001,7 @@ function actualizarPostgrado() {
 
   const modalidad =
     document.getElementById("modalidadPostgrado").value;
+  actualizarTextoFrecuencia();
 
   semanas = duracion ? Number(duracion) : null;
 
@@ -2177,15 +2217,20 @@ if(tipo==="cienciasClinicas"){
 }
 
 
-  if(!frecuencia || frecuencia<1){
+ if (!frecuencia || frecuencia < 1) {
 
-    mostrarError1(
-      "Indique cuántas clases por semana se impartirá la asignatura."
-    );
+  const esPostgradoVirtual =
+    tipo === "postgrado" &&
+    document.getElementById("modalidadPostgrado").value === "virtual";
 
-    return;
+  mostrarError1(
+    esPostgradoVirtual
+      ? "Indique cuántos bloques de actividades formativas se organizarán por semana."
+      : "Indique cuántas clases por semana se impartirá la asignatura."
+  );
 
-  }
+  return;
+}
 
 
   if(!investigacion){
