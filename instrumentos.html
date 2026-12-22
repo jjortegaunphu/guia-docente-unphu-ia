@@ -18597,8 +18597,15 @@ function obtenerEstructuraSalidaPruebaObjetiva(){
 
 function obtenerReglasGeneralesPruebaObjetiva(){
 
+  const esPostgradoVirtual =
+    datosGuia?.configuracion?.tipoAsignatura === "postgrado" &&
+    datosGuia?.configuracion?.modalidadPostgrado === "virtual";
+
   return [
-    "Generar exclusivamente una prueba objetiva de aplicación presencial y respuesta en formato físico.",
+    esPostgradoVirtual
+      ? "Generar una prueba objetiva cuyos ítems estén destinados a su incorporación por el docente al banco de preguntas del Aula Virtual UNPHU (Moodle), para su aplicación virtual asincrónica. En las instrucciones generales, incluir orientaciones dirigidas al docente para la incorporación de los ítems y la configuración del cuestionario. No incluir instrucciones de aplicación presencial ni de respuesta en formato físico."
+      : "Generar exclusivamente una prueba objetiva de aplicación presencial y respuesta en formato físico.",
+
 
     "Utilizar únicamente los contenidos académicos incluidos en el contexto proporcionado.",
 
