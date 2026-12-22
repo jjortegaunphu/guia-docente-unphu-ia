@@ -2028,10 +2028,12 @@ function construirCronogramaWordMaestro(){
     TableLayoutType
   } = docx;
 
-
-  const cronograma =
+ const cronograma =
   datosGuia?.cronograma;
 
+const esPostgradoVirtual =
+  datosGuia?.configuracion?.tipoAsignatura === "postgrado" &&
+  datosGuia?.configuracion?.modalidadPostgrado === "virtual";
 
   if(
     !Array.isArray(cronograma) ||
@@ -2040,7 +2042,6 @@ function construirCronogramaWordMaestro(){
     return [];
   }
 
-
   const semanasOrdenadas =
     [...cronograma].sort(
       (a, b) =>
@@ -2048,9 +2049,7 @@ function construirCronogramaWordMaestro(){
         Number(b.semana)
     );
 
-
   const filasCronograma = [];
-
 
 filasCronograma.push(
   new TableRow({
@@ -2249,9 +2248,14 @@ filasCronograma.push(
                   children: [
 
                     new TextRun({
-                      text:
-                        "Clase " +
-                        clase.clase,
+                     
+                    text:
+                     (
+                        esPostgradoVirtual
+                          ? "Bloque de actividades "
+                          : "Clase "
+                     ) +
+                   clase.clase,
                       bold: true,
                       font: "Book Antiqua",
                       size: 20
@@ -2266,8 +2270,17 @@ filasCronograma.push(
                   children: [
 
                     new TextRun({
-                      text:
-                        clase.contenido || "",
+                      
+text:
+  esPostgradoVirtual
+    ? String(clase.contenido || "")
+        .replace(
+          /^\s*Bloque de actividades\s+\d+\b\s*[:.\-–—]?\s*/i,
+          ""
+        )
+        .trim()
+    : clase.contenido || "",
+
                       font: "Book Antiqua",
                       size: 20
                     })
@@ -2563,20 +2576,26 @@ if (Array.isArray(clase.actividadesAdicionales)) {
               .forEach(
                 (item, index) => {
 
-                  const codigosREA =
+                 
+const codigosREA =
   Array.isArray(item.codigosREA)
-    ? item.codigosREA.join(", ")
+    ? [...new Set(
+        item.codigosREA
+          .map(codigo => String(codigo).trim())
+          .filter(Boolean)
+      )].join(", ")
     : "";
 
 const actividadBase =
-  String(item.actividadFormativa || "")
-    .replace(/\s*\(REA[^)]*\)\s*$/i, "")
-    .trim();
+  String(item.actividadFormativa || "").trim();
 
 const actividadConREA =
   codigosREA
-    ? `${actividadBase} (${codigosREA})`
+    ? `${actividadBase
+        .replace(/(?:\s*\(\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+)*\s*\))+\s*$/i, "")
+        .trim()} (${codigosREA})`
     : actividadBase;
+
 
                   parrafosActividades.push(
 
@@ -2633,15 +2652,17 @@ actividadesDeMetodologia.forEach((actividad, indice) => {
         )].join(", ")
       : "";
 
-  const textoLimpio =
-    String(actividad.actividadFormativa || "")
-      .replace(/\s*\(REA[^)]*\)\s*$/i, "")
-      .trim();
+  
+const textoLimpio =
+  String(actividad.actividadFormativa || "").trim();
 
-  const textoConREA =
-    codigosREAAdicionales
-      ? `${textoLimpio} (${codigosREAAdicionales})`
-      : textoLimpio;
+const textoConREA =
+  codigosREAAdicionales
+    ? `${textoLimpio
+        .replace(/(?:\s*\(\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+)*\s*\))+\s*$/i, "")
+        .trim()} (${codigosREAAdicionales})`
+    : textoLimpio;
+
 
   parrafosActividades.push(
 
@@ -2690,30 +2711,25 @@ if (Array.isArray(clase.actividadesAdicionales)) {
   clase.actividadesAdicionales.forEach(
     (actividad, index) => {
 
-      const codigosREA =
-        Array.isArray(actividad.codigosREA)
-          ? actividad.codigosREA.join(", ")
-          : "";
+      
+const codigosREA =
+  Array.isArray(actividad.codigosREA)
+    ? [...new Set(
+        actividad.codigosREA
+          .map(codigo => String(codigo).trim())
+          .filter(Boolean)
+      )].join(", ")
+    : "";
 
-      const actividadLimpia =
-        (actividad.actividadFormativa || "")
-          .replace(
-            /\s*\(REA\s*\d+(?:\s*,\s*REA\s*\d+)*\)\s*$/i,
-            ""
-          )
-          .replace(
-            /\s*\(REA\d+(?:\s*,\s*REA\d+)*\)\s*$/i,
-            ""
-          )
-          .trim();
+const actividadLimpia =
+  String(actividad.actividadFormativa || "").trim();
 
-      const textoActividad =
-        actividadLimpia +
-        (
-          codigosREA
-            ? ` (${codigosREA})`
-            : ""
-        );
+const textoActividad =
+  codigosREA
+    ? `${actividadLimpia
+        .replace(/(?:\s*\(\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+)*\s*\))+\s*$/i, "")
+        .trim()} (${codigosREA})`
+    : actividadLimpia;
 
       parrafosActividades.push(
 
