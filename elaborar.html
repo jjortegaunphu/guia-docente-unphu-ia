@@ -5726,6 +5726,7 @@ mostrarErrorCronograma(
         semana: semanaActual,
         
 
+
 diagnosticoObligatorio:
   semanaActual === 1
     ? {
@@ -5733,17 +5734,16 @@ diagnosticoObligatorio:
         clase: 1,
         tipo: "D",
         valor: 0,
-        instrumento: esPostgradoVirtual
-          ? "Actividad diagnóstica asincrónica en Moodle"
-          : "Prueba objetiva",
+        instrumento: "Prueba objetiva",
         nombre: "Prueba Diagnóstica",
         instruccion: esPostgradoVirtual
-          ? "Incluir obligatoriamente en el Bloque de actividades 1 de la Semana 1 una evaluación diagnóstica de conocimientos previos, asincrónica y desarrollada en Moodle. Seleccionar un recurso apropiado, como Cuestionario, Foro o Tarea, según los contenidos y los REA oficiales. La actividad debe realizarse de forma autónoma, sin encuentros presenciales ni sesiones sincrónicas obligatorias. Debe proponer metodología de enseñanza, mediación docente y actividad diagnóstica. Tiene valor 0 y no sustituye los contenidos ni las actividades formativas ordinarias del bloque."
+          ? "Incluir obligatoriamente en el Bloque de actividades 1 de la Semana 1 una Prueba Diagnóstica de conocimientos previos, utilizando el instrumento Prueba objetiva mediante la herramienta Cuestionario del Aula Virtual UNPHU (Moodle). Su aplicación será asincrónica y autónoma, sin encuentros presenciales ni sesiones sincrónicas obligatorias. Debe proponer una metodología de enseñanza del Modelo Educativo UNPHU, mediación docente y actividad diagnóstica. Tiene valor 0 y no sustituye los contenidos, las dos metodologías ni las actividades formativas ordinarias del bloque. No generar preguntas ni respuestas del instrumento en esta etapa."
           : "Incluir obligatoriamente en la Clase 1 de la Semana 1 una evaluación diagnóstica de conocimientos previos. La evaluación debe adaptarse a la naturaleza y contenidos de la asignatura. Debe proponer metodología de enseñanza, mediación docente y actividad diagnóstica. Tiene valor 0 y no sustituye los contenidos ni las actividades formativas ordinarias de la Clase 1."
       }
     : {
         requerido: false
       },
+
 
         
         clases: clasesSemana,
