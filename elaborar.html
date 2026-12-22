@@ -457,7 +457,7 @@ naturaleza, duración y organización académica.
 <option value="rubroUnico">Rubro único</option>
 <option value="cienciasBasicas">Ciclo de Ciencias Básicas</option>
 <option value="cienciasClinicas">Ciclo de Ciencias Clínicas</option>
-
+<option value="postgrado">Postgrado</option>
 </select>
 
 </div>
@@ -620,6 +620,43 @@ oninput="actualizarSemanasHospitalaria()"
       Internado académico
     </label>
 
+  </div>
+
+</div>
+
+<!-- CONFIGURACIÓN DE POSTGRADO -->
+
+<div id="configPostgrado" class="oculto">
+
+  <div class="campo">
+    <label class="titulo" for="semanasPostgrado">
+      ¿Cuántas semanas se desarrollará la asignatura?
+    </label>
+
+    <select id="semanasPostgrado" onchange="actualizarPostgrado()">
+      <option value="">Seleccione una opción</option>
+      <option value="4">4 semanas</option>
+      <option value="5">5 semanas</option>
+      <option value="6">6 semanas</option>
+    </select>
+  </div>
+
+  <div class="campo">
+    <label class="titulo" for="modalidadPostgrado">
+      ¿Cuál es la modalidad de impartición de la asignatura?
+    </label>
+
+    <select id="modalidadPostgrado" onchange="actualizarPostgrado()">
+      <option value="">Seleccione una opción</option>
+      <option value="presencial">Presencial</option>
+      <option value="semipresencial">Semipresencial</option>
+      <option value="virtual">Virtual</option>
+    </select>
+
+    <div class="nota">
+      La modalidad permitirá adaptar las actividades formativas
+      del aula física y del aula virtual.
+    </div>
   </div>
 
 </div>
@@ -1541,7 +1578,8 @@ let datosGuia = {
     programaLaboratorio: "",
     rubroPractica: "",
     carreraRubro: "",
-    modalidadClinica: ""
+    modalidadClinica: "",
+    modalidadPostgrado: ""
   },
 
   evaluacion: {
@@ -1594,10 +1632,17 @@ function configurarTipo(){
     .getElementById("resultadoSemanas")
     .classList.add("oculto");
 
+  document
+   .getElementById("configPostgrado")
+   .classList.add("oculto");
+
   semanas = null;
 
   reiniciarTeoria();
   reiniciarRubro();
+
+  document.getElementById("semanasPostgrado").value = "";
+ document.getElementById("modalidadPostgrado").value = "";
 
   document.getElementById("semanasHospitalaria").value="";
 
@@ -1646,7 +1691,11 @@ function configurarTipo(){
   }
 
 }
-
+if (tipo === "postgrado") {
+  document
+    .getElementById("configPostgrado")
+    .classList.remove("oculto");
+}
 }
 
 
@@ -1901,6 +1950,41 @@ else if(tipo==="cienciasClinicas"){
 }
 }
 
+  
+/* ==================================================
+CONFIGURACIÓN DE POSTGRADO
+================================================== */
+
+function actualizarPostgrado() {
+
+  const duracion =
+    document.getElementById("semanasPostgrado").value;
+
+  const modalidad =
+    document.getElementById("modalidadPostgrado").value;
+
+  semanas = duracion ? Number(duracion) : null;
+
+  if (!semanas || !modalidad) {
+    document
+      .getElementById("resultadoSemanas")
+      .classList.add("oculto");
+    return;
+  }
+
+  const nombres = {
+    presencial: "Presencial",
+    semipresencial: "Semipresencial",
+    virtual: "Virtual"
+  };
+
+  mostrarSemanas(
+    "Postgrado: el cronograma se configurará para " +
+    semanas + " semanas. Modalidad: " +
+    nombres[modalidad] + ". Evaluación sobre 100 puntos."
+  );
+}
+
 
 /* ==================================================
 MENSAJE DE DURACIÓN
@@ -2054,7 +2138,25 @@ function continuarConfiguracion(){
 
 }
 
+if (tipo === "postgrado") {
 
+  const modalidad =
+    document.getElementById("modalidadPostgrado").value;
+
+  if (![4, 5, 6].includes(semanas)) {
+    mostrarError1(
+      "Seleccione una duración de 4, 5 o 6 semanas."
+    );
+    return;
+  }
+
+  if (!["presencial", "semipresencial", "virtual"].includes(modalidad)) {
+    mostrarError1(
+      "Seleccione la modalidad de Postgrado."
+    );
+    return;
+  }
+}
 if(tipo==="cienciasClinicas"){
 
   const modalidadClinica =
@@ -2120,6 +2222,10 @@ if(tipo==="cienciasClinicas"){
   datosGuia.configuracion.rubroPractica = "";
   datosGuia.configuracion.carreraRubro = "";
   datosGuia.configuracion.modalidadClinica = "";
+  datosGuia.configuracion.modalidadPostgrado =
+  tipo === "postgrado"
+    ? document.getElementById("modalidadPostgrado").value
+    : "";
 
 if(tipo==="cienciasClinicas"){
 
@@ -2496,6 +2602,25 @@ function calcularTotal(){
 VOLVER
 ================================================== */
 
+ function restaurarConfiguracionPostgrado() {
+
+  if (datosGuia.configuracion.tipoAsignatura !== "postgrado") {
+    return;
+  }
+
+  document
+    .getElementById("configPostgrado")
+    .classList.remove("oculto");
+
+  document.getElementById("semanasPostgrado").value =
+    datosGuia.configuracion.semanas || "";
+
+  document.getElementById("modalidadPostgrado").value =
+    datosGuia.configuracion.modalidadPostgrado || "";
+
+  actualizarPostgrado();
+} 
+  
 function volverEtapa1(){
 
   document
@@ -2563,7 +2688,7 @@ if(
   actualizarSemanasHospitalaria();
 
 }
-  
+  restaurarConfiguracionPostgrado();
   window.scrollTo(0,0);
 
 }
@@ -3801,6 +3926,7 @@ if (
   actualizarSemanasHospitalaria();
 
 }
+    restaurarConfiguracionPostgrado();
   return;
 }
  if (etapaActual === "etapa2") {
