@@ -330,8 +330,7 @@ function extraerREADeTexto(texto){
   }
 
   const coincidencias =
-    texto.match(/REA\d+/gi) || [];
-
+   texto.match(/\b(?:REA|RAF|RAT|RAE)\d+\b/gi) || [];
   return [
     ...new Set(
       coincidencias.map(
