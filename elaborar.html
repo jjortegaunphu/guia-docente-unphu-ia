@@ -882,6 +882,28 @@ utilizarán Acumulados como estructura de evaluación.
 </div>
 
 
+<!-- EVALUACIÓN DE POSTGRADO -->
+
+<div id="evaluacionPostgrado" class="oculto">
+
+  <div class="resultado">
+    La asignatura de Postgrado se evaluará sobre 100 puntos.
+    La calificación se construirá mediante actividades
+    evaluativas distribuidas a lo largo del período académico.
+  </div>
+
+  <p class="descripcion">
+    Las actividades evaluativas se organizarán posteriormente
+    en coherencia con los Resultados de Aprendizaje de la
+    Asignatura (REA), los contenidos, la duración y la
+    modalidad de impartición.
+
+    No se utilizarán Acumulados, TP ni esquemas hospitalarios
+    como estructura obligatoria de evaluación.
+  </p>
+
+</div>
+
 <div
 id="errorEtapa2"
 class="error oculto"
@@ -2365,6 +2387,10 @@ function prepararEtapa2(){
     .classList.add("oculto");
 
   document
+   .getElementById("evaluacionPostgrado")
+   .classList.add("oculto");
+
+  document
     .getElementById("descripcionEvaluacion")
     .classList.add("oculto");
 
@@ -2384,6 +2410,13 @@ function prepararEtapa2(){
 
   }
 
+    else if(tipo==="postgrado"){
+
+  document
+    .getElementById("evaluacionPostgrado")
+    .classList.remove("oculto");
+
+}
 
   else{
 
@@ -2778,7 +2811,7 @@ function finalizarConfiguracion(){
   }
 
 
-  if(tipo!=="rubroUnico"){
+ if(tipo!=="rubroUnico" && tipo!=="postgrado"){
 
     const pesos =
       document.querySelectorAll(".pesoEvaluacion");
@@ -2854,7 +2887,7 @@ function finalizarConfiguracion(){
 
   datosGuia.evaluacion.rubros = [];
 
- if(tipo==="rubroUnico"){
+if(tipo==="rubroUnico"){
 
     datosGuia.evaluacion.esquema = "rubroUnico";
 
@@ -2866,6 +2899,21 @@ function finalizarConfiguracion(){
     });
 
 }
+
+ 
+else if(tipo==="postgrado"){
+
+  datosGuia.evaluacion.esquema = "postgrado";
+
+  datosGuia.evaluacion.rubros.push({
+    nombre: "Evaluación de Postgrado",
+    peso: 100,
+    semana: null,
+    componenteExterno: false
+  });
+
+}
+  
 
   else{
 
