@@ -4412,11 +4412,19 @@ function prepararPeriodoEvaluativo(rubro, rubroAnterior = null){
 const todasLasActividades =
   prepararActividadesCronograma();
 
-const esRubroUnico =
-  datosPaso1.evaluacion?.rubros?.length === 1 &&
+
+const nombreRubro =
   String(rubro.nombre || "")
     .trim()
-    .toLowerCase() === "rubro único";
+    .toLowerCase();
+
+const esRubroUnico =
+  datosPaso1.evaluacion?.rubros?.length === 1 &&
+  (
+    nombreRubro === "rubro único" ||
+    nombreRubro === "evaluación de postgrado"
+  );
+
 
 let semanaInicio;
 let semanaFin;
