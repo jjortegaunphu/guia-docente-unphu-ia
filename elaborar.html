@@ -4563,6 +4563,55 @@ const textoPlaceholder = esPostgradoVirtual
   ? "Indique los contenidos que se abordarán en este bloque de actividades"
   : "Indique los contenidos que se desarrollarán en esta clase";
 
+  
+const descripcionSemana =
+  document.getElementById("descripcionSemana");
+
+const avisoMetodologiasSemana =
+  document.getElementById("avisoMetodologiasSemana");
+
+const notaContenidosSemana =
+  document.getElementById("notaContenidosSemana");
+
+if (esPostgradoVirtual) {
+
+  descripcionSemana.textContent =
+    "Indique los contenidos que se abordarán en cada bloque " +
+    "de actividades formativas de esta semana. A partir de estos " +
+    "contenidos se elaborará la propuesta académica correspondiente.";
+
+  avisoMetodologiasSemana.textContent =
+    "Las metodologías de enseñanza serán seleccionadas según " +
+    "la naturaleza de los contenidos declarados para cada bloque " +
+    "de actividades. Las actividades formativas asincrónicas se " +
+    "asociarán con uno o más REA pertinentes del Programa de la Asignatura.";
+
+  notaContenidosSemana.textContent =
+    "Registre los contenidos que corresponde abordar en cada bloque " +
+    "de actividades formativas. No es necesario indicar metodologías " +
+    "ni actividades; estas serán propuestas posteriormente por la herramienta.";
+
+} else {
+
+  descripcionSemana.textContent =
+    "Indique los contenidos que se desarrollarán en cada clase " +
+    "de esta semana. A partir de estos contenidos se elaborará " +
+    "la propuesta académica correspondiente.";
+
+  avisoMetodologiasSemana.textContent =
+    "Las metodologías de enseñanza serán seleccionadas según la " +
+    "naturaleza de los contenidos declarados para cada clase. " +
+    "Las actividades formativas se asociarán con uno o más REA " +
+    "pertinentes del Programa de la Asignatura.";
+
+  notaContenidosSemana.textContent =
+    "Registre los contenidos que corresponde desarrollar en cada clase. " +
+    "No es necesario indicar metodologías ni actividades formativas; " +
+    "estas serán propuestas posteriormente por la herramienta.";
+
+}
+
+
   actualizarAvisoSemanaEvaluativa();
   
   for(let i=1; i<=frecuencia; i++){
