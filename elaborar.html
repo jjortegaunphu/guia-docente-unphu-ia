@@ -5965,8 +5965,7 @@ metodologiasActividades.forEach((item, index) => {
     : "";
   const actividadLimpia =
   (item.actividadFormativa || "")
-    .replace(/\s*\(REA\s*\d+(?:\s*,\s*REA\s*\d+)*\)\s*$/i, "")
-    .replace(/\s*\(REA\d+(?:\s*,\s*REA\d+)*\)\s*$/i, "")
+    .replace(/(?:\s*\((?:REA|RAF|RAT)\s*\d+(?:\s*,\s*(?:REA|RAF|RAT)\s*\d+)*\))+\s*$/i, "")
     .trim();
  
   metodologiasHTML += `
@@ -6070,8 +6069,7 @@ actividadesAdicionales.forEach((actividad, index) => {
 
 const actividadLimpia =
   (actividad.actividadFormativa || "")
-    .replace(/\s*\(REA\s*\d+(?:\s*,\s*REA\s*\d+)*\)\s*$/i, "")
-    .replace(/\s*\(REA\d+(?:\s*,\s*REA\d+)*\)\s*$/i, "")
+    .replace(/(?:\s*\((?:REA|RAF|RAT|RAE)\s*\d+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*\d+)*\))+\s*$/i, "")
     .trim();
 
   actividadesAdicionalesHTML += `
