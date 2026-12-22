@@ -5623,6 +5623,17 @@ const historialMetodologias = datosGuia.cronograma
   const contenidos =
     document.querySelectorAll(".contenidoClase");
 
+  
+const esPostgradoVirtual =
+  datosGuia.configuracion.tipoAsignatura === "postgrado" &&
+  datosGuia.configuracion.modalidadPostgrado === "virtual";
+
+
+const nombreUnidadContenido = esPostgradoVirtual
+  ? "al bloque de actividades "
+  : "a la Clase ";
+
+
   const error =
     document.getElementById("errorCronograma");
 
@@ -5636,11 +5647,14 @@ const historialMetodologias = datosGuia.cronograma
       const numeroClase =
         campo.getAttribute("data-clase");
 
-      mostrarErrorCronograma(
-        "Indique los contenidos correspondientes a la Clase " +
-        numeroClase +
-        "."
-      );
+      
+mostrarErrorCronograma(
+  "Indique los contenidos correspondientes " +
+  nombreUnidadContenido +
+  numeroClase +
+  "."
+);
+
 
       return;
 
