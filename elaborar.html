@@ -767,10 +767,10 @@ ETAPA 2
 
 <h2>Configuración del sistema de evaluación</h2>
 
-<p class="descripcion">
-Indique la configuración evaluativa establecida por la
-Escuela o Departamento. Los pesos institucionales no serán
-propuestos ni modificados por la herramienta.
+<p class="descripcion" id="descripcionIntroEvaluacion">
+  Indique la configuración evaluativa establecida por la
+  Escuela o Departamento. Los pesos institucionales no serán
+  propuestos ni modificados por la herramienta.
 </p>
 
 
@@ -2365,6 +2365,29 @@ function prepararEtapa2(){
  const tipo =
     document.getElementById("tipoAsignatura").value ||
     datosGuia.configuracion.tipoAsignatura;
+
+  
+const descripcionIntro =
+  document.getElementById("descripcionIntroEvaluacion");
+
+if (tipo === "postgrado") {
+
+  descripcionIntro.textContent =
+    "La asignatura se evaluará sobre 100 puntos. Las actividades " +
+    "evaluativas y su distribución se organizarán de acuerdo con " +
+    "los Resultados de Aprendizaje de la Asignatura (REA), los " +
+    "contenidos, la duración y la modalidad de impartición, " +
+    "respetando los criterios establecidos por la Escuela o Departamento.";
+
+} else {
+
+  descripcionIntro.textContent =
+    "Indique la configuración evaluativa establecida por la " +
+    "Escuela o Departamento. Los pesos institucionales no serán " +
+    "propuestos ni modificados por la herramienta.";
+
+}
+
 
   document
     .getElementById("etapa1")
