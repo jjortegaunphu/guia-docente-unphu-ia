@@ -4547,6 +4547,22 @@ function crearClasesSemana(){
 
   contenedor.innerHTML = "";
 
+  const esPostgradoVirtual =
+  datosGuia.configuracion.tipoAsignatura === "postgrado" &&
+  datosGuia.configuracion.modalidadPostgrado === "virtual";
+
+const nombreUnidad = esPostgradoVirtual
+  ? "Bloque de actividades "
+  : "Clase ";
+
+const nombreContenido = esPostgradoVirtual
+  ? "Contenido(s) del bloque "
+  : "Contenido(s) de la Clase ";
+
+const textoPlaceholder = esPostgradoVirtual
+  ? "Indique los contenidos que se abordarán en este bloque de actividades"
+  : "Indique los contenidos que se desarrollarán en esta clase";
+
   actualizarAvisoSemanaEvaluativa();
   
   for(let i=1; i<=frecuencia; i++){
@@ -4558,19 +4574,19 @@ function crearClasesSemana(){
 
     bloque.innerHTML =
 
-      '<h3>Clase ' + i + '</h3>' +
+      '<h3>' + nombreUnidad + i + '</h3>' +
 
       '<div class="campo">' +
 
         '<label class="titulo">' +
-          'Contenido(s) de la Clase ' + i +
+         nombreContenido + i +
         '</label>' +
 
         '<textarea ' +
           'class="contenidoClase" ' +
           'data-clase="' + i + '" ' +
           'rows="4" ' +
-          'placeholder="Indique los contenidos que se desarrollarán en esta clase">' +
+         'placeholder="' + textoPlaceholder + '">' +
         '</textarea>' +
 
         '<div class="nota">' +
