@@ -4871,47 +4871,23 @@ const actividadesInstitucionales =
           // incluidos al final de la actividad.
           const agregarREAUnaVez = (texto, codigos) => {
 
-            const descripcion = String(texto || "").trim();
+  const descripcion = String(texto || "").trim();
 
-            const listaCodigos = Array.isArray(codigos)
-              ? [...new Set(codigos.map(c => String(c).trim()).filter(Boolean))]
-              : [];
+  const listaCodigos = Array.isArray(codigos)
+    ? [...new Set(codigos.map(c => String(c).trim()).filter(Boolean))]
+    : [];
 
-            if (!listaCodigos.length) {
-              return descripcion;
-            }
+  if (!listaCodigos.length) {
+    return descripcion;
+  }
 
-            const codigosTexto = listaCodigos.join(", ");
+  const textoLimpio = descripcion.replace(
+    /(?:\s*\(\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+)*\s*\))+\s*$/i,
+    ""
+  ).trim();
 
-            // Identificar los REA ya escritos al final.
-            const coincidencia = descripcion.match(
-              /\(\s*(REA\s*[\w.-]+(?:\s*,\s*REA\s*[\w.-]+)*)\s*\)\s*$/i
-            );
-
-            if (coincidencia) {
-              const codigosExistentes = coincidencia[1]
-                .split(",")
-                .map(c => c.replace(/\s+/g, "").toUpperCase());
-
-              const codigosOficiales = listaCodigos
-                .map(c => c.replace(/\s+/g, "").toUpperCase());
-
-              if (
-                codigosExistentes.length === codigosOficiales.length &&
-                codigosOficiales.every(c => codigosExistentes.includes(c))
-              ) {
-                return descripcion;
-              }
-
-              // Sustituir únicamente la referencia final,
-              // conservando la descripción de la actividad.
-              return descripcion.slice(0, coincidencia.index).trim() +
-                " (" + codigosTexto + ")";
-            }
-
-            return descripcion + " (" + codigosTexto + ")";
-          };
-
+  return textoLimpio + " (" + listaCodigos.join(", ") + ")";
+};
           const actividadPrincipal =
             "<strong>Actividad formativa " +
             (index + 1) +
@@ -5965,7 +5941,7 @@ metodologiasActividades.forEach((item, index) => {
     : "";
   const actividadLimpia =
   (item.actividadFormativa || "")
-    .replace(/(?:\s*\((?:REA|RAF|RAT)\s*\d+(?:\s*,\s*(?:REA|RAF|RAT)\s*\d+)*\))+\s*$/i, "")
+   .replace(/(?:\s*\(\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+)*\s*\))+\s*$/i, "")
     .trim();
  
   metodologiasHTML += `
@@ -6069,7 +6045,7 @@ actividadesAdicionales.forEach((actividad, index) => {
 
 const actividadLimpia =
   (actividad.actividadFormativa || "")
-    .replace(/(?:\s*\((?:REA|RAF|RAT|RAE)\s*\d+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*\d+)*\))+\s*$/i, "")
+    .replace(/(?:\s*\(\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+)*\s*\))+\s*$/i, "")
     .trim();
 
   actividadesAdicionalesHTML += `
@@ -6942,7 +6918,7 @@ async function editarActividadFormativa(numeroClase, indiceMetodologia) {
 
 const actividadSinREA =
   actividadCompleta
-    .replace(/\s*\(REA[^)]*\)\s*$/i, "")
+    .replace(/(?:\s*\(\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+)*\s*\))+\s*$/i, "")
     .trim();
 
 
@@ -7080,7 +7056,7 @@ mostrarPropuestaAcademica(
 
 const actividadActual =
   actividadCompleta
-    .replace(/\s*\(REA[^)]*\)\s*$/i, "")
+   .replace(/(?:\s*\(\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+)*\s*\))+\s*$/i, "")
     .trim();
 
 const indicacionDocente = prompt(
@@ -8266,10 +8242,10 @@ if (Array.isArray(clase.metodologiasActividades)) {
       return descripcion;
     }
 
-    const textoLimpio = descripcion.replace(
-      /\s*\(\s*REA\s*[\w.-]+(?:\s*,\s*REA\s*[\w.-]+)*\s*\)\s*$/i,
-      ""
-    ).trim();
+   const textoLimpio = descripcion.replace(
+     /(?:\s*\(\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+)*\s*\))+\s*$/i,
+     ""
+   ).trim();
 
     return textoLimpio + " (" + listaREA.join(", ") + ")";
   };
@@ -8345,16 +8321,12 @@ if (Array.isArray(clase.actividadesAdicionales)) {
           : "";
 
       const actividadLimpia =
-        (actividad.actividadFormativa || "")
-          .replace(
-            /\s*\(REA\s*\d+(?:\s*,\s*REA\s*\d+)*\)\s*$/i,
-            ""
-          )
-          .replace(
-            /\s*\(REA\d+(?:\s*,\s*REA\d+)*\)\s*$/i,
-            ""
-          )
-          .trim();
+         (actividad.actividadFormativa || "")
+            .replace(
+               /(?:\s*\(\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+)*\s*\))+\s*$/i,
+               ""
+             )
+           .trim();
 
       const textoActividad =
         actividadLimpia +
@@ -8651,7 +8623,7 @@ if (Array.isArray(clase.metodologiasActividades)) {
 
 const actividadBase =
   String(item.actividadFormativa || "")
-    .replace(/\s*\(REA[^)]*\)\s*$/i, "")
+   .replace(/(?:\s*\(\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+)*\s*\))+\s*$/i, "")
     .trim();
 
 const actividadConREA =
@@ -8717,7 +8689,7 @@ if (Array.isArray(clase.metodologiasActividades)) {
 
       const actividadBase =
         String(item.actividadFormativa || "")
-          .replace(/\s*\(REA[^)]*\)\s*$/i, "")
+         .replace(/(?:\s*\(\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+)*\s*\))+\s*$/i, "")
           .trim();
 
       const actividadConREA =
@@ -8749,7 +8721,7 @@ if (Array.isArray(clase.metodologiasActividades)) {
           actividad.actividadFormativa || ""
         )
           .replace(
-            /\s*\(REA[^)]*\)\s*$/i,
+             /(?:\s*\(\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\s*[\w.-]+)*\s*\))+\s*$/i,
             ""
           )
           .trim();
