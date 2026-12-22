@@ -6663,19 +6663,27 @@ async function modificarMediacionConIA(numeroClase, indiceMetodologia) {
         "Content-Type": "application/json"
       },
 
-      body: JSON.stringify({
-        contenido:
-          clase.contenido || "",
+     
+body: JSON.stringify({
+  configuracion:
+    datosGuia.configuracion || {},
 
-        metodologia:
-          metodologia.metodologia || "",
+  contenido:
+    clase.contenido || "",
 
-        mediacionActual:
-          metodologia.explicacionMetodologia || "",
+  metodologia:
+    metodologia.metodologia || "",
 
-        indicacionDocente:
-          indicacionDocente.trim()
-      })
+  mediacionActual:
+    metodologia.explicacionMetodologia || "",
+
+  actividadFormativa:
+    metodologia.actividadFormativa || "",
+
+  indicacionDocente:
+    indicacionDocente.trim()
+})
+
     }
   );
 
@@ -7070,7 +7078,11 @@ if (
 ) {
   return;
 } 
+
 const datosParaIA = {
+  configuracion:
+    datosGuia.configuracion || {},
+
   contenido:
     clase.contenido || "",
 
@@ -7085,7 +7097,8 @@ const datosParaIA = {
 
   indicacionDocente:
     indicacionDocente.trim()
-};  
+};
+
  try {
 
   const respuestaActividad = await fetch(
