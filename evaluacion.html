@@ -7934,8 +7934,8 @@ if(!fila){
     selectorClase.style.display = "block";
   }
 
-  campos[2].value = "";
-  campos[2].focus();
+  fila.querySelector("textarea").value = "";
+  fila.querySelector("textarea").focus();
 
   return;
 }
@@ -8003,13 +8003,13 @@ campos[0].value =
   actividadSeleccionada.semana;
 
 // Técnica / actividad evaluativa
-campos[2].value =
+fila.querySelector("textarea").value =
   sintetizarActividadEvaluativa(
     actividadSeleccionada.actividadFormativa
   );
 
 // REA asociados
-campos[3].value =
+fila.querySelector('input[type="text"]').value =
   Array.isArray(actividadSeleccionada.rea)
     ? actividadSeleccionada.rea.join(", ")
     : "";
@@ -8077,10 +8077,10 @@ const clasesCronograma =
     claseSeleccionada.semana;
 
   // REA asociados a esa clase
-  campos[3].value =
-    Array.isArray(claseSeleccionada.rea)
-      ? claseSeleccionada.rea.join(", ")
-      : "";
+fila.querySelector('input[type="text"]').value =
+  Array.isArray(claseSeleccionada.rea)
+    ? claseSeleccionada.rea.join(", ")
+    : "";
 
 const contenidoReferencia =
   document.getElementById(
@@ -8098,10 +8098,10 @@ if(contenidoReferencia){
     "block";
 }
   
-  // La técnica queda libre para que el docente
-  // redacte su nueva actividad evaluativa
-  campos[2].value = "";
-  campos[2].focus();
+ // La técnica queda libre para que el docente
+// redacte su nueva actividad evaluativa
+fila.querySelector("textarea").value = "";
+fila.querySelector("textarea").focus();
 
 }
     
