@@ -5502,10 +5502,176 @@ function validarEvaluacionPropuesta(
   };
 }
 
+/* ==================================================
+COBERTURA CURRICULAR DE LOS REA OFICIALES
+================================================== */
+
+function obtenerCoberturaREA(semanaExcluir = null) {
+
+  const reaOficiales = Array.isArray(
+    datosGuia.programa?.reaOficiales
+  )
+    ? datosGuia.programa.reaOficiales
+    : [];
+
+  const codigosOficiales = new Set(
+    reaOficiales
+      .map(rea => String(rea.codigo ?? "").trim())
+      .filter(Boolean)
+  );
+
+  const codigosDesarrollados = new Set();
+
+   const historialREA = [];
+
+  const clasesPendientesClasificacion = [];
+
+  const cronograma = Array.isArray(datosGuia.cronograma)
+    ? datosGuia.cronograma
+    : [];
+
+  cronograma.forEach(semana => {
+
+    if (
+      semanaExcluir !== null &&
+      Number(semana.semana) === Number(semanaExcluir)
+    ) {
+      return;
+    }
+
+    if (!Array.isArray(semana.propuesta?.clases)) {
+      return;
+    }
+
+        semana.propuesta.clases.forEach(clase => {
+
+      /* EXCLUIR CLASES EXCLUSIVAMENTE EVALUATIVAS */
+
+      if (clase.esClaseExclusivamenteEvaluativa === true) {
+        return;
+      }
+
+      /* IDENTIFICAR CLASES DE GUÍAS ANTERIORES */
+
+      if (
+        typeof clase.esClaseExclusivamenteEvaluativa !== "boolean"
+      ) {
+
+        clasesPendientesClasificacion.push({
+          semana: semana.semana,
+          clase: clase.clase,
+          contenido: clase.contenido || ""
+        });
+
+        return;
+
+      }
+
+      function registrarActividad(actividad, tipoActividad) {
+
+        if (
+          !actividad ||
+          !String(actividad.actividadFormativa ?? "").trim()
+        ) {
+          return;
+        }
+
+        const codigosREA = Array.isArray(actividad.codigosREA)
+          ? [...new Set(
+              actividad.codigosREA
+                .map(codigo => String(codigo).trim())
+                .filter(codigo => codigosOficiales.has(codigo))
+            )]
+          : [];
+
+        if (!codigosREA.length) {
+          return;
+        }
+
+        codigosREA.forEach(codigo => {
+          codigosDesarrollados.add(codigo);
+        });
+
+        historialREA.push({
+          semana: semana.semana,
+          clase: clase.clase,
+          tipoActividad: tipoActividad,
+          metodologia:
+            actividad.metodologia ||
+            actividad.metodologiaVinculada ||
+            "",
+          actividadFormativa: actividad.actividadFormativa,
+          codigosREA: codigosREA
+        });
+
+      }
+
+      const actividadesPrincipales =
+        Array.isArray(clase.metodologiasActividades)
+          ? clase.metodologiasActividades
+          : [];
+
+      actividadesPrincipales.forEach(actividad => {
+
+        registrarActividad(actividad, "obligatoria");
+
+        const adicionalesVinculadas =
+          Array.isArray(actividad.actividadesAdicionales)
+            ? actividad.actividadesAdicionales
+            : [];
+
+        adicionalesVinculadas.forEach(adicional => {
+          registrarActividad(adicional, "adicional");
+        });
+
+      });
+
+      const actividadesAdicionales =
+        Array.isArray(clase.actividadesAdicionales)
+          ? clase.actividadesAdicionales
+          : [];
+
+      actividadesAdicionales.forEach(actividad => {
+        registrarActividad(actividad, "adicional");
+      });
+
+    });
+
+  });
+
+  const reaDesarrollados = [...codigosOficiales]
+    .filter(codigo => codigosDesarrollados.has(codigo));
+
+  const reaPendientes = [...codigosOficiales]
+    .filter(codigo => !codigosDesarrollados.has(codigo));
+
+  const totalREA = codigosOficiales.size;
+
+  const porcentajeCobertura = totalREA > 0
+    ? Number(
+        ((reaDesarrollados.length / totalREA) * 100)
+          .toFixed(2)
+      )
+    : null;
+
+  return {
+    totalREA: totalREA,
+    totalDesarrollados: reaDesarrollados.length,
+    totalPendientes: reaPendientes.length,
+    reaDesarrollados: reaDesarrollados,
+    reaPendientes: reaPendientes,
+    porcentajeCobertura: porcentajeCobertura,
+    historialREA: historialREA,
+    clasesPendientesClasificacion: clasesPendientesClasificacion,
+    coberturaVerificable: clasesPendientesClasificacion.length === 0
+  };
+
+}
+
+
 let generacionSemanaEnCurso = false;
 
 async function generarPropuestaSemana(){
-
   if (generacionSemanaEnCurso) return;
 
   generacionSemanaEnCurso = true;
@@ -5557,6 +5723,37 @@ async function generarPropuestaSemana(){
 }
 
 async function ejecutarGeneracionSemana(){
+
+  const coberturaREA =
+    obtenerCoberturaREA(semanaActual);
+
+  /* CONTENIDOS DISPONIBLES DE LAS SEMANAS RESTANTES */
+
+  const contenidosSemanasRestantes =
+    datosGuia.cronograma
+      .filter(item =>
+        Number(item.semana) > Number(semanaActual)
+      )
+      .map(item => ({
+
+        semana: Number(item.semana),
+
+        clases: (
+          Array.isArray(item.clases)
+            ? item.clases
+            : []
+        )
+          .filter(clase =>
+            String(clase.contenido ?? "").trim()
+          )
+          .map(clase => ({
+            clase: clase.clase,
+            contenido: String(clase.contenido).trim()
+          }))
+
+      }))
+      .filter(item => item.clases.length > 0)
+      .sort((a, b) => a.semana - b.semana);
 
 const historialMetodologias = datosGuia.cronograma
   .filter(item => item.semana < semanaActual && item.propuesta)
@@ -5720,8 +5917,6 @@ diagnosticoObligatorio:
         requerido: false
       },
 
-
-        
         clases: clasesSemana,
         reaOficiales: datosGuia.programa.reaOficiales,
         bibliografia: datosGuia.programa.bibliografia,
@@ -5730,6 +5925,8 @@ diagnosticoObligatorio:
         sistemaEvaluacion: datosGuia.evaluacion.rubros,
         historialEvaluacion: historialEvaluacion,
         historialMetodologias: historialMetodologias,
+        coberturaREA: coberturaREA,
+        contenidosSemanasRestantes: contenidosSemanasRestantes,
         totalSemanas: semanas
       })
     }
