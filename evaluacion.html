@@ -621,6 +621,22 @@ function prepararResumenSincronizacionEvaluaciones() {
   
 const obtenerEstadoAprobacion = evaluacion => {
 
+    const clase = obtenerCopiaClaseParaSincronizacion(
+    evaluacion.semana,
+    evaluacion.claseAplicacion
+  );
+
+  const claveAdicional =
+    obtenerClaveActividadEvaluativaAdicional(evaluacion);
+
+  if (
+    (clase?.actividadesAdicionales || []).some(
+      item => item.origenEvaluativo === claveAdicional
+    )
+  ) {
+    return "Actividad adicional incorporada al cronograma";
+  }
+
   const identificador =
     obtenerIdentificadorAdaptacion({ evaluacion });
 
@@ -723,6 +739,10 @@ function construirVistaPreviaSincronizacionEvaluaciones() {
          type="radio"
          name="evaluacionAdaptar"
          value="${indice}"
+         ${evaluacion.estado ===
+          "Actividad adicional incorporada al cronograma"
+            ? "disabled"
+            : ""}
           aria-label="Seleccionar evaluación de la semana ${evaluacion.semana}, clase ${evaluacion.claseAplicacion}"
        >
      </td>
@@ -3312,6 +3332,261 @@ function prepararComparacionAdaptacionAprobada(registro) {
   };
 }
 
+    function obtenerClaveActividadEvaluativaAdicional(evaluacion) {
+  return JSON.stringify([
+    evaluacion.rubro,
+    Number(evaluacion.semana),
+    Number(evaluacion.claseAplicacion),
+    String(evaluacion.tecnica || "").trim()
+  ]);
+}
+
+function incorporarActividadEvaluativaAdicional(registro) {
+
+  const evaluacion = registro?.evaluacion;
+
+  const propuesta =
+    registro?.propuestaEditadaDocente ||
+    registro?.propuestaAdaptacion;
+
+  if (!evaluacion || !propuesta) {
+    throw new Error("No existe una propuesta válida.");
+  }
+
+  if (
+    localStorage.getItem(
+      "recuperacionSincronizacionEvaluativa"
+    )
+  ) {
+    throw new Error(
+      "Existe una sincronización pendiente de recuperación."
+    );
+  }
+
+  const claveRespaldo = "respaldoGuiaDocente";
+
+  const respaldoOriginal =
+    localStorage.getItem(claveRespaldo);
+
+  const respaldo = JSON.parse(respaldoOriginal);
+
+  const guia = respaldo?.datosGuia;
+
+  if (
+    !guia ||
+    JSON.stringify(guia.cronograma) !==
+      JSON.stringify(datosPaso1.cronograma) ||
+    JSON.stringify(guia.sistemaEvaluacion) !==
+      JSON.stringify(datosPaso1.sistemaEvaluacion) ||
+    JSON.stringify(guia.cronograma) !==
+      JSON.stringify(
+        guia.instrumentosEvaluacion?.fuente?.cronograma
+      )
+  ) {
+    throw new Error(
+      "Las versiones guardadas de la guía no coinciden."
+    );
+  }
+
+  const clave =
+    obtenerClaveActividadEvaluativaAdicional(evaluacion);
+
+  const evaluaciones =
+    identificarEvaluacionesParaSincronizar()
+      .filter(item =>
+        obtenerClaveActividadEvaluativaAdicional(item) ===
+        clave
+      );
+
+  if (
+    evaluaciones.length !== 1 ||
+    JSON.stringify(evaluaciones[0]) !==
+      JSON.stringify(evaluacion)
+  ) {
+    throw new Error(
+      "La evaluación seleccionada ya no está vigente."
+    );
+  }
+
+  const semanas = guia.cronograma.filter(
+    item => Number(item.semana) ===
+      Number(evaluacion.semana)
+  );
+
+  const clases = semanas.length === 1
+    ? semanas[0].propuesta?.clases?.filter(
+        item => Number(item.clase) ===
+          Number(evaluacion.claseAplicacion)
+      )
+    : [];
+
+  if (clases?.length !== 1) {
+    throw new Error(
+      "No se encontró una clase de destino única."
+    );
+  }
+
+  const clase = clases[0];
+
+  if (
+    clase.esClaseExclusivamenteEvaluativa === true ||
+    JSON.stringify(clase) !==
+      JSON.stringify(registro.claseOriginal)
+  ) {
+    throw new Error(
+      "La clase no admite esta incorporación o ha sido modificada."
+    );
+  }
+
+  const oficiales = new Set(
+    (guia.programa?.reaOficiales || [])
+      .map(rea => rea.codigo)
+  );
+
+  const codigosREA = [
+    ...new Set(evaluacion.codigosREA || [])
+  ];
+
+  const codigosPropuestos = [
+    ...new Set(propuesta.codigosREA || [])
+  ];
+
+  if (
+    !codigosREA.length ||
+    !codigosREA.every(codigo =>
+      oficiales.has(codigo)
+    ) ||
+    codigosREA.length !== codigosPropuestos.length ||
+    !codigosREA.every(codigo =>
+      codigosPropuestos.includes(codigo)
+    )
+  ) {
+    throw new Error(
+      "Los REA propuestos no coinciden con los de la evaluación."
+    );
+  }
+
+  const limpiar = texto =>
+    String(texto || "")
+      .replace(
+        /\s*\((?:REA|RAF|RAT|RAE)\d+(?:\s*,\s*(?:REA|RAF|RAT|RAE)\d+)*\)\s*$/i,
+        ""
+      )
+      .trim();
+
+  const nuevaActividad = {
+    metodologiaVinculada:
+      String(propuesta.metodologia || "").trim(),
+
+    explicacionVinculacion:
+      String(
+        propuesta.mediacionDocenteAdaptada || ""
+      ).trim(),
+
+    actividadFormativa:
+      limpiar(propuesta.actividadAdaptada),
+
+    codigosREA: [...codigosREA],
+
+    pendienteValidacionREA: false,
+
+    origenEvaluativo: clave
+  };
+
+  if (
+    !nuevaActividad.metodologiaVinculada ||
+    !nuevaActividad.explicacionVinculacion ||
+    !nuevaActividad.actividadFormativa
+  ) {
+    throw new Error(
+      "La actividad propuesta está incompleta."
+    );
+  }
+
+  const normalizar = texto =>
+    limpiar(texto)
+      .toLowerCase()
+      .replace(/\s+/g, " ");
+
+  const actividadesExistentes =
+    prepararActividadesCronograma().filter(
+      item =>
+        Number(item.semana) ===
+          Number(evaluacion.semana) &&
+        Number(item.clase) ===
+          Number(evaluacion.claseAplicacion)
+    );
+
+  if (
+    actividadesExistentes.some(item =>
+      normalizar(item.actividadFormativa) ===
+        normalizar(nuevaActividad.actividadFormativa) ||
+      normalizar(item.actividadFormativa) ===
+        normalizar(evaluacion.tecnica)
+    ) ||
+    (clase.actividadesAdicionales || []).some(
+      item => item.origenEvaluativo === clave
+    )
+  ) {
+    throw new Error(
+      "La actividad ya existe en el cronograma."
+    );
+  }
+
+  const confirmar = confirm(
+    "INCORPORAR ACTIVIDAD FORMATIVA ADICIONAL\n\n" +
+    nuevaActividad.actividadFormativa +
+    "\n\nMetodología: " +
+    nuevaActividad.metodologiaVinculada +
+    "\n\nMediación docente: " +
+    nuevaActividad.explicacionVinculacion +
+    "\n\nREA: " +
+    codigosREA.join(", ") +
+    "\n\nSe conservarán todas las actividades " +
+    "y los instrumentos existentes.\n\n" +
+    "¿Confirma la incorporación?"
+  );
+
+  if (!confirmar) return false;
+
+  clase.actividadesAdicionales =
+    clase.actividadesAdicionales || [];
+
+  clase.actividadesAdicionales.push(nuevaActividad);
+
+  guia.instrumentosEvaluacion.fuente.cronograma =
+    structuredClone(guia.cronograma);
+
+  if (
+    localStorage.getItem(claveRespaldo) !==
+      respaldoOriginal
+  ) {
+    throw new Error(
+      "El respaldo cambió durante la operación."
+    );
+  }
+
+  const respaldoActualizado =
+    JSON.stringify(respaldo);
+
+  localStorage.setItem(
+    claveRespaldo,
+    respaldoActualizado
+  );
+
+  if (
+    localStorage.getItem(claveRespaldo) !==
+      respaldoActualizado
+  ) {
+    throw new Error(
+      "No fue posible verificar el guardado."
+    );
+  }
+
+  datosPaso1 = respaldo.datosGuia;
+
+  return true;
+}
     
 function mostrarPropuestaRevisionDocente(registro) {
 
@@ -3695,6 +3970,14 @@ ${comparacionAprobada
     Editar propuesta
   </button>
 
+<button
+  type="button"
+  id="btnAgregarActividadEvaluativa"
+  style="${propuestaYaAprobada ? 'display:none;' : ''}"
+>
+  Agregar como nueva actividad formativa
+</button>
+
   <button
     type="button"
     id="btnRechazarAdaptacionEvaluacion"
@@ -3732,7 +4015,61 @@ ${comparacionAprobada
     });
   }
 
+const botonAgregarActividad = panel.querySelector(
+  "#btnAgregarActividadEvaluativa"
+);
 
+if (botonAgregarActividad && !propuestaYaAprobada) {
+
+  botonAgregarActividad.onclick = function() {
+
+    const botonAceptarActual = panel.querySelector(
+      "#btnAceptarAdaptacionEvaluacion"
+    );
+
+    if (botonAceptarActual?.disabled) return;
+
+    botonAgregarActividad.disabled = true;
+
+    try {
+
+      const incorporada =
+        incorporarActividadEvaluativaAdicional(registro);
+
+      if (incorporada) {
+
+        alert(
+          "Actividad formativa adicional incorporada " +
+          "correctamente al cronograma.\n\n" +
+          "Las actividades originales y los " +
+          "instrumentos se han conservado."
+        );
+
+        mostrarVistaPreviaSincronizacionEvaluaciones();
+
+      } else {
+
+        botonAgregarActividad.disabled = false;
+
+      }
+
+    } catch (error) {
+
+      console.error(
+        "Error al incorporar la actividad adicional:",
+        error
+      );
+
+      alert(error.message);
+
+      botonAgregarActividad.disabled = false;
+
+    }
+
+  };
+
+}
+  
 const botonAplicar = panel.querySelector(
   "#btnAplicarAdaptacionCronograma"
 );
@@ -4290,10 +4627,12 @@ ${escaparHTML(
   prepararResumenSincronizacionEvaluaciones()
     .find(evaluacion =>
       Number(evaluacion.semana) ===
-        Number(item.evaluacion?.semana) &&
-      Number(evaluacion.claseAplicacion) ===
-        Number(item.evaluacion?.claseAplicacion)
-    )?.estado || item.estado
+       Number(item.evaluacion?.semana) &&
+     Number(evaluacion.claseAplicacion) ===
+      Number(item.evaluacion?.claseAplicacion) &&
+     evaluacion.tecnica === item.evaluacion?.tecnica &&
+     evaluacion.rubro === item.evaluacion?.rubro
+)?.estado || item.estado
 )}
 
 </p>
