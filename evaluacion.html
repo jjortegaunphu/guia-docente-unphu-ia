@@ -210,88 +210,185 @@ if (diagnosticoRecuperacion.requiereIntervencion) {
 
     }
 
-function prepararActividadesCronograma(){
+function prepararActividadesCronograma() {
 
   const actividades = [];
 
-  datosPaso1.cronograma.forEach(semana => {
+  const cronograma =
+    Array.isArray(datosPaso1.cronograma)
+      ? datosPaso1.cronograma
+      : [];
 
-    semana.propuesta?.clases?.forEach(clase => {
+  cronograma.forEach(semana => {
 
-      clase.metodologiasActividades?.forEach(item => {
+    const clases =
+      Array.isArray(semana.propuesta?.clases)
+        ? semana.propuesta.clases
+        : [];
+
+    clases.forEach(clase => {
+
+      function registrarActividad(
+        item,
+        metodologia,
+        origen
+      ) {
+
+        if (!item) {
+          return;
+        }
 
         actividades.push({
+
           semana: semana.semana,
+
           clase: clase.clase,
+
           contenido: clase.contenido || "",
-          metodologia: item.metodologia || "",
-          actividadFormativa:
-            item.actividadFormativa || "",
-          rea:
-            item.codigosREA || []
-        });
 
-      });
+          metodologia: metodologia || "",
 
-      clase.actividadesAdicionales?.forEach(item => {
-
-        actividades.push({
-          semana: semana.semana,
-          clase: clase.clase,
-          contenido: clase.contenido || "",
-          metodologia: "Actividad adicional",
           actividadFormativa:
             item.actividadFormativa ||
             item.actividad ||
             "",
-          rea:
-            item.codigosREA || []
+
+          rea: Array.isArray(item.codigosREA)
+            ? [...new Set(
+                item.codigosREA
+                  .map(codigo => String(codigo).trim())
+                  .filter(Boolean)
+              )]
+            : [],
+
+          origenCronograma: origen
+
+        });
+
+      }
+
+      /* ACTIVIDADES PRINCIPALES */
+
+      const principales =
+        Array.isArray(clase.metodologiasActividades)
+          ? clase.metodologiasActividades
+          : [];
+
+      principales.forEach((item, indiceMetodologia) => {
+
+        registrarActividad(
+          item,
+          item.metodologia,
+          {
+            tipo: "principal",
+            indiceMetodologia: indiceMetodologia
+          }
+        );
+
+        /* ACTIVIDADES ADICIONALES VINCULADAS */
+
+        const vinculadas =
+          Array.isArray(item.actividadesAdicionales)
+            ? item.actividadesAdicionales
+            : [];
+
+        vinculadas.forEach((adicional, indiceAdicional) => {
+
+          registrarActividad(
+            adicional,
+            adicional.metodologiaVinculada ||
+            item.metodologia ||
+            "Actividad adicional",
+            {
+              tipo: "adicionalVinculada",
+              indiceMetodologia: indiceMetodologia,
+              indiceAdicional: indiceAdicional
+            }
+          );
+
         });
 
       });
 
-/* ==================================================
-INCORPORAR PRUEBA DIAGNÓSTICA DEL CRONOGRAMA
-================================================== */
+      /* ACTIVIDADES ADICIONALES DE LA CLASE */
 
-if (
-  clase.evaluacionDiagnostica &&
-  Number(semana.semana) === 1 &&
-  Number(clase.clase) === 1
-) {
+      const adicionales =
+        Array.isArray(clase.actividadesAdicionales)
+          ? clase.actividadesAdicionales
+          : [];
 
-  const diagnostico =
-    clase.evaluacionDiagnostica;
+      adicionales.forEach((item, indiceAdicional) => {
 
-  actividades.push({
-    semana: 1,
-    clase: 1,
-    contenido:
-      clase.contenido || "",
-    metodologia:
-      diagnostico.metodologia || "",
-    actividadFormativa:
-      diagnostico.actividadDiagnostica || "",
-    rea: [],
-    evaluacionDiagnostica: {
-      nombre:
-        diagnostico.nombre ||
-        "Prueba Diagnóstica",
-      tipo: "D",
-      valor: 0,
-      instrumento:
-        "Prueba objetiva",
-      metodologia:
-        diagnostico.metodologia || "",
-      mediacionDocente:
-        diagnostico.mediacionDocente || "",
-      actividadDiagnostica:
-        diagnostico.actividadDiagnostica || ""
-    }
-  });
+        registrarActividad(
+          item,
+          item.metodologiaVinculada ||
+          item.metodologia ||
+          "Actividad adicional",
+          {
+            tipo: "adicionalClase",
+            indiceAdicional: indiceAdicional
+          }
+        );
 
-}
-      
+      });
+
+      /* CONSERVAR LA PRUEBA DIAGNÓSTICA */
+
+      if (
+        clase.evaluacionDiagnostica &&
+        Number(semana.semana) === 1 &&
+        Number(clase.clase) === 1
+      ) {
+
+        const diagnostico =
+          clase.evaluacionDiagnostica;
+
+        actividades.push({
+
+          semana: 1,
+
+          clase: 1,
+
+          contenido: clase.contenido || "",
+
+          metodologia: diagnostico.metodologia || "",
+
+          actividadFormativa:
+            diagnostico.actividadDiagnostica || "",
+
+          rea: [],
+
+          origenCronograma: {
+            tipo: "diagnostica"
+          },
+
+          evaluacionDiagnostica: {
+
+            nombre:
+              diagnostico.nombre ||
+              "Prueba Diagnóstica",
+
+            tipo: "D",
+
+            valor: 0,
+
+            instrumento: "Prueba objetiva",
+
+            metodologia:
+              diagnostico.metodologia || "",
+
+            mediacionDocente:
+              diagnostico.mediacionDocente || "",
+
+            actividadDiagnostica:
+              diagnostico.actividadDiagnostica || ""
+
+          }
+
+        });
+
+      }
+
     });
 
   });
@@ -4433,15 +4530,21 @@ if(esRubroUnico){
 
   semanaInicio = 1;
 
-  semanaFin =
-    todasLasActividades.reduce(
-      (ultimaSemana, actividad) =>
-        Math.max(
-          ultimaSemana,
-          Number(actividad.semana || 0)
-        ),
-      0
-    );
+  const semanasConfiguradas =
+  Number(datosPaso1.configuracion?.semanas);
+
+semanaFin =
+  Number.isInteger(semanasConfiguradas) &&
+  semanasConfiguradas > 0
+    ? semanasConfiguradas
+    : todasLasActividades.reduce(
+        (ultimaSemana, actividad) =>
+          Math.max(
+            ultimaSemana,
+            Number(actividad.semana || 0)
+          ),
+        0
+      );
 
 
 } else {
@@ -4494,13 +4597,484 @@ const actividades =
 
 }
 
-function prepararContextoIAEvaluacion(rubro, rubroAnterior = null){
+function obtenerCoberturaEvaluativaREA(rubroExcluir = null) {
+
+  const reaOficiales =
+    datosPaso1.programa?.reaOficiales || [];
+
+  const codigosOficiales = new Set(
+    reaOficiales
+      .map(rea => String(rea.codigo ?? "").trim())
+      .filter(Boolean)
+  );
+
+  const codigosEvaluados = new Set();
+
+  const historialREA = [];
+
+  const actividadesSinREA = [];
+
+  const codigosNoOficiales = new Set();
+
+  const rubrosAceptados =
+    datosPaso1.sistemaEvaluacion?.rubrosAceptados || [];
+
+  rubrosAceptados.forEach(rubro => {
+
+    const nombreRubro =
+      String(rubro.rubro || rubro.nombre || "").trim();
+
+    /* EXCLUIR EL RUBRO EN GENERACIÓN O REGENERACIÓN */
+
+    if (nombreRubro === rubroExcluir) {
+      return;
+    }
+
+    /* RESPETAR EL COMPONENTE TP EXTERNO */
+
+    if (
+      rubro.componenteExterno === true ||
+      nombreRubro.toUpperCase() === "TP"
+    ) {
+      return;
+    }
+
+    const actividades =
+      Array.isArray(rubro.actividades)
+        ? rubro.actividades
+        : [];
+
+    actividades.forEach(actividad => {
+
+      const tipo =
+        String(actividad.tipo || "")
+          .trim()
+          .toUpperCase();
+
+      /* NO CONTABILIZAR LA PRUEBA DIAGNÓSTICA */
+
+      if (tipo === "D") {
+        return;
+      }
+
+      if (
+        !["F", "S"].includes(tipo) ||
+        !String(actividad.tecnica || "").trim()
+      ) {
+        return;
+      }
+
+      const instrumentos =
+        Array.isArray(actividad.instrumentos)
+          ? actividad.instrumentos.filter(
+              item => String(item || "").trim()
+            )
+          : [];
+
+      if (instrumentos.length === 0) {
+        return;
+      }
+
+      const codigosDeclarados =
+        Array.isArray(actividad.codigosREA)
+          ? [...new Set(
+              actividad.codigosREA
+                .map(codigo => String(codigo).trim())
+                .filter(Boolean)
+            )]
+          : [];
+
+      const codigosValidos =
+        codigosDeclarados.filter(codigo =>
+          codigosOficiales.has(codigo)
+        );
+
+      codigosDeclarados.forEach(codigo => {
+
+        if (!codigosOficiales.has(codigo)) {
+          codigosNoOficiales.add(codigo);
+        }
+
+      });
+
+      const registro = {
+
+        rubro: nombreRubro,
+
+        semana: actividad.semana,
+
+        claseAplicacion:
+          actividad.claseAplicacion ?? null,
+
+        tecnica: actividad.tecnica,
+
+        tipo: tipo,
+
+        instrumentos: instrumentos,
+
+        valor: Number(actividad.valor || 0),
+
+        codigosREA: codigosValidos
+
+      };
+
+      if (codigosValidos.length === 0) {
+
+        actividadesSinREA.push(registro);
+
+        return;
+
+      }
+
+      codigosValidos.forEach(codigo => {
+        codigosEvaluados.add(codigo);
+      });
+
+      historialREA.push(registro);
+
+    });
+
+  });
+
+  const reaEvaluados =
+    [...codigosOficiales].filter(codigo =>
+      codigosEvaluados.has(codigo)
+    );
+
+  const reaPendientes =
+    [...codigosOficiales].filter(codigo =>
+      !codigosEvaluados.has(codigo)
+    );
+
+  const totalREA = codigosOficiales.size;
+
+  const porcentajeCobertura =
+    totalREA > 0
+      ? Number(
+          (
+            reaEvaluados.length / totalREA * 100
+          ).toFixed(2)
+        )
+      : null;
+
+  return {
+
+    totalREA: totalREA,
+
+    totalEvaluados: reaEvaluados.length,
+
+    totalPendientes: reaPendientes.length,
+
+    reaEvaluados: reaEvaluados,
+
+    reaPendientes: reaPendientes,
+
+    porcentajeCobertura: porcentajeCobertura,
+
+    historialREA: historialREA,
+
+    actividadesSinREA: actividadesSinREA,
+
+    codigosNoOficiales: [...codigosNoOficiales]
+
+  };
+
+}
+
+function obtenerTrazabilidadCurricularREA() {
+
+  const coberturaEvaluativa =
+    obtenerCoberturaEvaluativaREA();
+
+  const reaOficiales =
+    datosPaso1.programa?.reaOficiales || [];
+
+  const codigosOficiales = [...new Set(
+    reaOficiales
+      .map(rea => String(rea.codigo ?? "").trim())
+      .filter(Boolean)
+  )];
+
+  const actividadesCronograma =
+    prepararActividadesCronograma();
+
+  const historialFormativo = [];
+
+  const clasesSinClasificar = [];
+
+  /* VERIFICAR CLASIFICACIÓN DE LAS CLASES */
+
+  datosPaso1.cronograma.forEach(semana => {
+
+    const clases =
+      semana.propuesta?.clases || [];
+
+    clases.forEach(clase => {
+
+      if (
+        typeof clase.esClaseExclusivamenteEvaluativa !==
+          "boolean"
+      ) {
+
+        clasesSinClasificar.push({
+          semana: semana.semana,
+          clase: clase.clase
+        });
+
+      }
+
+    });
+
+  });
+
+  /* RECUPERAR EVIDENCIAS DE DESARROLLO FORMATIVO */
+
+  actividadesCronograma.forEach(actividad => {
+
+    if (
+      actividad.evaluacionDiagnostica ||
+      !String(actividad.actividadFormativa || "").trim()
+    ) {
+      return;
+    }
+
+    const semana =
+      datosPaso1.cronograma.find(
+        item =>
+          Number(item.semana) === Number(actividad.semana)
+      );
+
+    const clase =
+      semana?.propuesta?.clases?.find(
+        item =>
+          Number(item.clase) === Number(actividad.clase)
+      );
+
+    if (clase?.esClaseExclusivamenteEvaluativa !== false) {
+      return;
+    }
+
+    const codigosREA =
+      Array.isArray(actividad.rea)
+        ? actividad.rea.filter(
+            codigo => codigosOficiales.includes(codigo)
+          )
+        : [];
+
+    if (!codigosREA.length) {
+      return;
+    }
+
+    historialFormativo.push({
+
+      semana: actividad.semana,
+
+      clase: actividad.clase,
+
+      metodologia: actividad.metodologia,
+
+      actividadFormativa: actividad.actividadFormativa,
+
+      codigosREA: codigosREA
+
+    });
+
+  });
+
+  /* CONSTRUIR TRAZABILIDAD POR CADA REA OFICIAL */
+
+  const detalle = codigosOficiales.map(codigo => {
+
+    const desarrollo = historialFormativo.filter(
+      actividad => actividad.codigosREA.includes(codigo)
+    );
+
+    const evaluaciones =
+      coberturaEvaluativa.historialREA.filter(
+        actividad => actividad.codigosREA.includes(codigo)
+      );
+
+    const evaluacionesVinculadas =
+      evaluaciones.filter(evaluacion =>
+        desarrollo.some(actividad =>
+          Number(actividad.semana) <=
+          Number(evaluacion.semana)
+        )
+      );
+
+    let estado = "";
+
+    if (desarrollo.length === 0) {
+
+      estado = clasesSinClasificar.length > 0
+        ? "Desarrollo no verificado"
+        : "Pendiente de desarrollo";
+
+    } else if (evaluaciones.length === 0) {
+
+      estado = "Pendiente de evaluación";
+
+    } else if (
+      evaluacionesVinculadas.length !== evaluaciones.length
+    ) {
+
+      estado = "Requiere revisar secuencia curricular";
+
+    } else {
+
+      estado = "Trazabilidad completa";
+
+    }
+
+    return {
+
+      codigo: codigo,
+
+      desarrollo: desarrollo,
+
+      evaluaciones: evaluaciones,
+
+      evaluacionesVinculadas: evaluacionesVinculadas,
+
+      estado: estado
+
+    };
+
+  });
+
+  const reaConTrazabilidad = detalle
+    .filter(
+      item => item.estado === "Trazabilidad completa"
+    )
+    .map(item => item.codigo);
+
+  const totalREA = codigosOficiales.length;
+
+  return {
+
+    totalREA: totalREA,
+
+    totalConTrazabilidad: reaConTrazabilidad.length,
+
+    totalPendientes:
+      totalREA - reaConTrazabilidad.length,
+
+    porcentajeTrazabilidad:
+      totalREA > 0
+        ? Number(
+            (
+              reaConTrazabilidad.length /
+              totalREA * 100
+            ).toFixed(2)
+          )
+        : null,
+
+    reaConTrazabilidad: reaConTrazabilidad,
+
+    clasesSinClasificar: clasesSinClasificar,
+
+    coberturaEvaluativa: coberturaEvaluativa,
+
+    detalle: detalle
+
+  };
+
+}
+    
+function prepararContextoIAEvaluacion(
+  rubro,
+  rubroAnterior = null
+) {
 
   const periodo =
     prepararPeriodoEvaluativo(
       rubro,
       rubroAnterior
     );
+
+  const cobertura =
+    obtenerCoberturaEvaluativaREA(rubro.nombre);
+
+  const reaOficiales =
+    datosPaso1.programa?.reaOficiales || [];
+
+  const codigosOficiales = new Set(
+    reaOficiales
+      .map(rea => String(rea.codigo ?? "").trim())
+      .filter(Boolean)
+  );
+
+  /* IDENTIFICAR REA DISPONIBLES EN EL PERÍODO */
+
+  const codigosDisponibles = new Set();
+
+  periodo.actividades.forEach(actividad => {
+
+    if (
+      actividad.evaluacionDiagnostica ||
+      !String(actividad.actividadFormativa || "").trim()
+    ) {
+      return;
+    }
+
+    const semana = datosPaso1.cronograma.find(
+      item =>
+        Number(item.semana) === Number(actividad.semana)
+    );
+
+    const clase = semana?.propuesta?.clases?.find(
+      item =>
+        Number(item.clase) === Number(actividad.clase)
+    );
+
+    if (clase?.esClaseExclusivamenteEvaluativa === true) {
+      return;
+    }
+
+    const codigos = Array.isArray(actividad.rea)
+      ? actividad.rea
+      : [];
+
+    codigos.forEach(codigo => {
+
+      const codigoNormalizado = String(codigo).trim();
+
+      if (codigosOficiales.has(codigoNormalizado)) {
+        codigosDisponibles.add(codigoNormalizado);
+      }
+
+    });
+
+  });
+
+  const reaDisponiblesPeriodo =
+    [...codigosDisponibles];
+
+  const reaPendientesPriorizables =
+    cobertura.reaPendientes.filter(codigo =>
+      codigosDisponibles.has(codigo)
+    );
+
+  const reaPendientesSinOportunidadPeriodo =
+    cobertura.reaPendientes.filter(codigo =>
+      !codigosDisponibles.has(codigo)
+    );
+
+  /* IDENTIFICAR RUBROS ACADÉMICOS POSTERIORES */
+
+  const rubrosConfigurados =
+    datosPaso1.evaluacion?.rubros || [];
+
+  const indiceActual =
+    rubrosConfigurados.findIndex(
+      item => item.nombre === rubro.nombre
+    );
+
+  const rubrosPosteriores =
+    rubrosConfigurados
+      .slice(indiceActual + 1)
+      .filter(item => !esComponenteTP(item))
+      .map(item => item.nombre);
 
   return {
 
@@ -4510,17 +5084,42 @@ function prepararContextoIAEvaluacion(rubro, rubroAnterior = null){
     },
 
     rubro: {
+
       nombre: periodo.rubro,
+
       pesoFijo: periodo.peso,
+
       semanaInicio: periodo.semanaInicio,
+
       semanaCierre: periodo.semanaFin
+
     },
 
-    reaOficiales:
-      datosPaso1.programa?.reaOficiales || [],
+    reaOficiales: reaOficiales,
 
     actividadesCronograma:
-      periodo.actividades
+      periodo.actividades,
+
+    coberturaEvaluativaREA: {
+
+      ...cobertura,
+
+      reaDisponiblesPeriodo:
+        reaDisponiblesPeriodo,
+
+      reaPendientesPriorizables:
+        reaPendientesPriorizables,
+
+      reaPendientesSinOportunidadPeriodo:
+        reaPendientesSinOportunidadPeriodo,
+
+      rubrosPosteriores:
+        rubrosPosteriores,
+
+      esUltimoRubroAcademico:
+        rubrosPosteriores.length === 0
+
+    }
 
   };
 
@@ -5071,7 +5670,602 @@ if (siguienteRubro) {
 }
 
 }
+
+function mostrarPanelTrazabilidadREA() {
+
+  const panel =
+    document.getElementById("panelTrazabilidadREA");
+
+  if (!panel) {
+    return;
+  }
+
+  const trazabilidad =
+    obtenerTrazabilidadCurricularREA();
+
+  const esPostgradoVirtual =
+    datosPaso1.configuracion?.tipoAsignatura === "postgrado" &&
+    datosPaso1.configuracion?.modalidadPostgrado === "virtual";
+
+  const nombreClase =
+    esPostgradoVirtual ? "Bloque" : "Clase";
+
+  panel.replaceChildren();
+
+  panel.style.cssText =
+    "margin:24px 0;padding:20px;" +
+    "border:1px solid #b9d8cd;" +
+    "border-radius:8px;background:#f7fbf9;";
+
+  const titulo = document.createElement("h3");
+
+  titulo.textContent =
+    "Trazabilidad curricular de los REA";
+
+  titulo.style.color = "#004f3f";
+
+  panel.appendChild(titulo);
+
+  const totalDesarrollados =
+    trazabilidad.detalle.filter(
+      item => item.desarrollo.length > 0
+    ).length;
+
+  const indicadores = document.createElement("div");
+
+  indicadores.style.cssText =
+    "display:flex;flex-wrap:wrap;gap:12px;" +
+    "margin-bottom:16px;";
+
+  const datosIndicadores = [
+
+    {
+      nombre: "REA oficiales",
+      valor: trazabilidad.totalREA
+    },
+
+    {
+      nombre: "REA desarrollados",
+      valor: totalDesarrollados
+    },
+
+    {
+      nombre: "REA evaluados",
+      valor:
+        trazabilidad.coberturaEvaluativa.totalEvaluados
+    },
+
+    {
+      nombre: "Trazabilidad completa",
+      valor: trazabilidad.totalConTrazabilidad
+    },
+
+    {
+      nombre: "REA pendientes de revisión",
+      valor: trazabilidad.totalPendientes
+    }
+
+  ];
+
+  datosIndicadores.forEach(indicador => {
+
+    const tarjeta = document.createElement("div");
+
+    tarjeta.style.cssText =
+      "flex:1;min-width:130px;padding:12px;" +
+      "background:white;border:1px solid #b9d8cd;" +
+      "border-radius:6px;text-align:center;";
+
+    const valor = document.createElement("strong");
+
+    valor.textContent = indicador.valor;
+
+    valor.style.cssText =
+      "display:block;font-size:26px;color:#004f3f;";
+
+    tarjeta.appendChild(valor);
+
+    const etiqueta = document.createElement("span");
+
+    etiqueta.textContent = indicador.nombre;
+
+    tarjeta.appendChild(etiqueta);
+
+    indicadores.appendChild(tarjeta);
+
+  });
+
+  panel.appendChild(indicadores);
+
  
+  /* PORCENTAJE DE TRAZABILIDAD */
+
+  const porcentaje = document.createElement("p");
+
+  porcentaje.style.fontWeight = "bold";
+
+  porcentaje.textContent =
+    "Trazabilidad curricular: " +
+    (
+      trazabilidad.porcentajeTrazabilidad === null
+        ? "No disponible"
+        : trazabilidad.porcentajeTrazabilidad.toFixed(2) +
+          " %"
+    );
+
+    panel.appendChild(porcentaje);
+
+/* VERIFICAR VIGENCIA DE LA VALIDACIÓN */
+
+if (
+  datosPaso1.validacionTrazabilidadREA &&
+  !esValidacionTrazabilidadVigente()
+) {
+
+  const avisoVigencia = document.createElement("p");
+
+  avisoVigencia.style.cssText =
+    "padding:12px;background:#fff4e5;" +
+    "border:1px solid #e8b86d;" +
+    "border-radius:6px;color:#9a3412;";
+
+  avisoVigencia.textContent =
+    "La validación curricular anterior ya no está " +
+    "vigente debido a modificaciones posteriores. " +
+    "La trazabilidad deberá validarse nuevamente " +
+    "antes de continuar a los instrumentos.";
+
+  panel.appendChild(avisoVigencia);
+
+}
+  
+ 
+  /* MATRIZ DE TRAZABILIDAD */
+
+  const envoltura = document.createElement("div");
+
+  envoltura.style.overflowX = "auto";
+
+  const tabla = document.createElement("table");
+
+  tabla.style.cssText =
+    "width:100%;border-collapse:collapse;" +
+    "background:white;";
+
+  const encabezado = document.createElement("tr");
+
+  [
+    "REA",
+    "Desarrollo en el cronograma",
+    "Evaluación e instrumentos",
+    "Estado"
+  ].forEach(texto => {
+
+    const celda = document.createElement("th");
+
+    celda.textContent = texto;
+
+    celda.style.cssText =
+      "background:#e2efda;padding:10px;" +
+      "border:1px solid #b9d8cd;";
+
+    encabezado.appendChild(celda);
+
+  });
+
+  const thead = document.createElement("thead");
+
+  thead.appendChild(encabezado);
+
+  tabla.appendChild(thead);
+
+  const cuerpo = document.createElement("tbody");
+
+  trazabilidad.detalle.forEach(item => {
+
+    const fila = document.createElement("tr");
+
+    const ubicaciones = [...new Set(
+
+      item.desarrollo.map(actividad =>
+
+        "Semana " + actividad.semana +
+        " - " + nombreClase + " " + actividad.clase +
+        " · " + actividad.metodologia
+
+      )
+
+    )];
+
+    const evaluaciones = item.evaluaciones.map(
+      actividad =>
+
+        "Semana " + actividad.semana +
+        " · " + actividad.tecnica +
+        " · " + actividad.instrumentos.join(", ") +
+        " (" + actividad.valor + " puntos)"
+
+    );
+
+    const valores = [
+
+      item.codigo,
+
+      ubicaciones.join("\n") || "Sin desarrollo verificado",
+
+      evaluaciones.join("\n") || "Sin evaluación",
+
+      item.estado
+
+    ];
+
+    valores.forEach((valor, indice) => {
+
+      const celda = document.createElement("td");
+
+      celda.textContent = valor;
+
+      celda.style.cssText =
+        "border:1px solid #b9d8cd;" +
+        "padding:10px;vertical-align:top;" +
+        "white-space:pre-line;";
+
+      if (indice === 3) {
+
+        celda.style.fontWeight = "bold";
+
+        celda.style.color =
+          item.estado === "Trazabilidad completa"
+            ? "#006b50"
+            : "#9a3412";
+
+      }
+
+      fila.appendChild(celda);
+
+    });
+
+    cuerpo.appendChild(fila);
+
+  });
+
+  tabla.appendChild(cuerpo);
+
+  envoltura.appendChild(tabla);
+
+  panel.appendChild(envoltura);
+
+  /* ADVERTIR SOBRE GUÍAS ANTERIORES */
+
+  if (trazabilidad.clasesSinClasificar.length > 0) {
+
+    const aviso = document.createElement("p");
+
+    aviso.style.color = "#9a3412";
+
+    aviso.textContent =
+      "Existen " +
+      trazabilidad.clasesSinClasificar.length +
+      " clases o bloques pendientes de clasificación. " +
+      "Revise su clasificación en el cronograma.";
+
+    panel.appendChild(aviso);
+
+  }
+
+  const nota = document.createElement("p");
+
+  nota.style.cssText =
+    "font-size:13px;color:#555;margin-top:14px;";
+
+  nota.textContent =
+    "La trazabilidad representa la vinculación " +
+    "documentada entre el desarrollo curricular " +
+    "y las evaluaciones planificadas. " +
+    "No constituye una medición del logro efectivo " +
+    "de los aprendizajes.";
+
+  panel.appendChild(nota);
+
+}
+
+    function obtenerFirmaTrazabilidadREA(guia = datosPaso1) {
+
+  const datosCurriculares = JSON.stringify({
+
+    configuracion: guia.configuracion,
+
+    reaOficiales:
+      guia.programa?.reaOficiales || [],
+
+    cronograma:
+      guia.cronograma || [],
+
+    rubrosConfigurados:
+      guia.evaluacion?.rubros || [],
+
+    rubrosAceptados:
+      guia.sistemaEvaluacion?.rubrosAceptados || []
+
+  });
+
+  let hash = 2166136261;
+
+  for (
+    let i = 0;
+    i < datosCurriculares.length;
+    i++
+  ) {
+
+    hash = Math.imul(
+      hash ^ datosCurriculares.charCodeAt(i),
+      16777619
+    );
+
+  }
+
+  return datosCurriculares.length +
+    ":" + (hash >>> 0).toString(16);
+
+}
+
+function esValidacionTrazabilidadVigente(
+  guia = datosPaso1
+) {
+
+  const validacion =
+    guia.validacionTrazabilidadREA;
+
+  if (!validacion?.firmaTrazabilidad) {
+    return false;
+  }
+
+  return (
+    validacion.firmaTrazabilidad ===
+    obtenerFirmaTrazabilidadREA(guia)
+  );
+
+}
+
+    function validarTrazabilidadAntesDeInstrumentos() {
+
+  const trazabilidad =
+    obtenerTrazabilidadCurricularREA();
+
+  if (trazabilidad.totalREA === 0) {
+
+    alert(
+      "No se dispone de REA oficiales. " +
+      "Revise el programa de la asignatura."
+    );
+
+    return;
+
+  }
+
+  const resumenEvaluativo =
+    trazabilidad.coberturaEvaluativa;
+
+  /* VERIFICAR CÓDIGOS NO OFICIALES */
+
+  if (resumenEvaluativo.codigosNoOficiales.length > 0) {
+
+    alert(
+      "Se identificaron códigos REA no oficiales:\n\n" +
+      resumenEvaluativo.codigosNoOficiales.join(", ") +
+      "\n\nCorrija las vinculaciones antes de continuar."
+    );
+
+    return;
+
+  }
+
+  let justificacionDocente = "";
+
+  const requiereJustificacion =
+
+    trazabilidad.totalPendientes > 0 ||
+
+    trazabilidad.clasesSinClasificar.length > 0 ||
+
+    resumenEvaluativo.actividadesSinREA.length > 0;
+
+  /* CONTINUACIÓN EXCEPCIONAL JUSTIFICADA */
+
+  if (requiereJustificacion) {
+
+    const reaPendientes =
+      trazabilidad.detalle
+        .filter(
+          item => item.estado !== "Trazabilidad completa"
+        )
+        .map(item =>
+          item.codigo + ": " + item.estado
+        );
+
+    const continuar = confirm(
+
+      "TRAZABILIDAD CURRICULAR INCOMPLETA\n\n" +
+
+      "REA oficiales: " +
+      trazabilidad.totalREA + "\n" +
+
+      "REA con trazabilidad completa: " +
+      trazabilidad.totalConTrazabilidad + "\n" +
+
+      "REA pendientes de revisión: " +
+      trazabilidad.totalPendientes + "\n\n" +
+
+      reaPendientes.join("\n") + "\n\n" +
+
+      "Clases pendientes de clasificación: " +
+      trazabilidad.clasesSinClasificar.length + "\n" +
+
+      "Evaluaciones sin REA vinculados: " +
+      resumenEvaluativo.actividadesSinREA.length + "\n\n" +
+
+      "Se recomienda corregir estas situaciones.\n\n" +
+
+      "¿Desea continuar bajo su responsabilidad " +
+      "académica y registrar una justificación?"
+
+    );
+
+    if (!continuar) {
+
+      document.getElementById("panelTrazabilidadREA")
+        ?.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+
+      return;
+
+    }
+
+    const justificacion = prompt(
+
+      "Indique la justificación académica para " +
+      "continuar con las situaciones pendientes " +
+      "de trazabilidad curricular."
+
+    );
+
+    if (justificacion === null) {
+      return;
+    }
+
+    justificacionDocente = justificacion.trim();
+
+    if (!justificacionDocente) {
+
+      alert(
+        "Debe registrar una justificación académica."
+      );
+
+      return;
+
+    }
+
+  }
+
+  /* PREPARAR LA FUENTE DE LOS INSTRUMENTOS */
+
+  const datosInstrumentos =
+    prepararDatosInstrumentosEvaluacion();
+
+  if (!datosInstrumentos) {
+
+    alert(
+      "El sistema de evaluación todavía no está completo."
+    );
+
+    return;
+
+  }
+
+  const validacionAnterior =
+    datosPaso1.validacionTrazabilidadREA;
+
+  const instrumentosAnteriores =
+    datosPaso1.instrumentosEvaluacion;
+
+  datosPaso1.validacionTrazabilidadREA = {
+
+     fechaValidacion: new Date().toISOString(),
+
+    firmaTrazabilidad: obtenerFirmaTrazabilidadREA(),
+
+    totalREA: trazabilidad.totalREA,
+
+    totalConTrazabilidad:
+      trazabilidad.totalConTrazabilidad,
+
+    totalPendientes:
+      trazabilidad.totalPendientes,
+
+    porcentajeTrazabilidad:
+      trazabilidad.porcentajeTrazabilidad,
+
+    reaConTrazabilidad:
+      [...trazabilidad.reaConTrazabilidad],
+
+    trazabilidadCompleta:
+      !requiereJustificacion,
+
+    continuacionExcepcional:
+      requiereJustificacion,
+
+    justificacionDocente: justificacionDocente
+
+  };
+
+  /* CONSERVAR LOS INSTRUMENTOS YA ELABORADOS */
+
+  datosPaso1.instrumentosEvaluacion = {
+
+    ...(instrumentosAnteriores || {}),
+
+    fuente: datosInstrumentos,
+
+    sistemaEvaluacionCompletado: true
+
+  };
+
+  try {
+
+    const respaldo = JSON.parse(
+      localStorage.getItem("respaldoGuiaDocente")
+    );
+
+    if (!respaldo) {
+
+      throw new Error(
+        "No se encontró el respaldo de la guía."
+      );
+
+    }
+
+    respaldo.datosGuia = datosPaso1;
+
+    localStorage.setItem(
+      "respaldoGuiaDocente",
+      JSON.stringify(respaldo)
+    );
+
+  } catch (error) {
+
+    if (validacionAnterior === undefined) {
+
+      delete datosPaso1.validacionTrazabilidadREA;
+
+    } else {
+
+      datosPaso1.validacionTrazabilidadREA =
+        validacionAnterior;
+
+    }
+
+    datosPaso1.instrumentosEvaluacion =
+      instrumentosAnteriores;
+
+    console.error(
+      "Error al guardar la trazabilidad curricular:",
+      error
+    );
+
+    alert(
+      "No fue posible guardar la validación curricular."
+    );
+
+    return;
+
+  }
+
+  window.location.href = "instrumentos.html";
+
+}
+    
 function mostrarVistaFinalSistemaEvaluacion(){
 
   const contenedor =
@@ -5254,6 +6448,8 @@ function mostrarVistaFinalSistemaEvaluacion(){
 
     </div>
 
+    <div id="panelTrazabilidadREA"></div>
+
     <div style="margin-top:20px;">
     
 <button
@@ -5292,7 +6488,7 @@ function mostrarVistaFinalSistemaEvaluacion(){
 
 <button
   type="button"
-  onclick="window.location.href='instrumentos.html'"
+  onclick="validarTrazabilidadAntesDeInstrumentos()"
   ${totalCorrecto ? "" : "disabled"}
   style="margin-left:10px;"
 >
@@ -5301,11 +6497,13 @@ function mostrarVistaFinalSistemaEvaluacion(){
 
 </div>
 
-  `;
+    `;
+
+  mostrarPanelTrazabilidadREA();
 
 }
 
-   function volverAModificarSistemaEvaluacion(){
+function volverAModificarSistemaEvaluacion(){
 
   const rubrosConfigurados =
     datosPaso1.evaluacion?.rubros || [];
