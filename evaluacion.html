@@ -5456,6 +5456,100 @@ function regenerarRubroEvaluacion(){
   );
 
 }
+
+function sincronizarREAExamenesProgramados(){
+
+  const oficiales = new Set(
+    (datosPaso1.programa?.reaOficiales || [])
+      .map(rea => String(rea.codigo || "")
+        .trim().toUpperCase())
+  );
+
+  const rubros =
+    datosPaso1.sistemaEvaluacion?.rubrosAceptados || [];
+
+  const candidatos = [];
+
+  rubros.forEach(rubro => {
+
+    (rubro.actividades || []).forEach(evaluacion => {
+
+      if (
+        evaluacion.tipo !== "S" ||
+        !evaluacion.instrumentos?.includes("Prueba objetiva")
+      ) {
+        return;
+      }
+
+      const codigosREA = [...new Set(
+        (evaluacion.codigosREA || [])
+          .map(codigo => String(codigo)
+            .trim().toUpperCase())
+          .filter(Boolean)
+      )];
+
+      if (
+        !codigosREA.length ||
+        !codigosREA.every(codigo => oficiales.has(codigo))
+      ) {
+        return;
+      }
+
+      const semana = datosPaso1.cronograma?.find(
+        item => Number(item.semana) ===
+          Number(evaluacion.semana)
+      );
+
+      const clases = (
+        semana?.propuesta?.clases || []
+      ).filter(clase =>
+        clase.esClaseExclusivamenteEvaluativa === true &&
+        (
+          !evaluacion.claseAplicacion ||
+          Number(clase.clase) ===
+            Number(evaluacion.claseAplicacion)
+        )
+      );
+
+      if (clases.length !== 1) return;
+
+      const actividades = (
+        clases[0].metodologiasActividades || []
+      ).filter(item => {
+
+        const texto = String(
+          item.actividadFormativa || ""
+        ).trim();
+
+        return /^(?:(?:el|la|los|las)\s+estudiantes?\s+)?(?:resolver|responder|contestar|completar|realizar|rendir|desarrollar|presentar)(?:á|án)?\s+(?:(?:individualmente|de manera individual|de forma individual|presencialmente)\s+)?(?:(?:el|la|los|las)\s+)?(?:examen|prueba|cuestionario|primer|segundo|evaluación)/i.test(texto);
+
+      });
+
+      if (actividades.length !== 1) return;
+
+      candidatos.push({
+        actividad: actividades[0],
+        codigosREA
+      });
+
+    });
+
+  });
+
+  candidatos.forEach(registro => {
+
+    const coincidencias = candidatos.filter(
+      item => item.actividad === registro.actividad
+    );
+
+    if (coincidencias.length === 1) {
+      registro.actividad.codigosREA =
+        [...registro.codigosREA];
+    }
+
+  });
+
+}
     
 function aceptarRubroEvaluacion(){
 
@@ -5542,6 +5636,8 @@ if(
       )
     );
 
+  sincronizarREAExamenesProgramados();
+
   // Finalizar el modo de edición
   datosPaso1.sistemaEvaluacion.editandoRubroAceptado =
     false;
@@ -5587,6 +5683,8 @@ return;
       )
     )
   );
+
+  sincronizarREAExamenesProgramados();
 
 }
 
