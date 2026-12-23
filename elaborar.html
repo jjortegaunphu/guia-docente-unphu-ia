@@ -377,7 +377,186 @@ footer{
   opacity: 0.65;
   cursor: wait;
 }
-  
+
+/* ==================================================
+PANEL DE COBERTURA CURRICULAR DE LOS REA
+================================================== */
+
+.panel-cobertura-rea {
+  margin-top: 25px;
+  padding: 22px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: #fafcfc;
+}
+
+.panel-cobertura-rea h3 {
+  margin: 0 0 10px;
+  color: var(--verde-oscuro);
+  font-size: 20px;
+}
+
+.descripcion-cobertura-rea {
+  color: var(--gris);
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+.resumen-cobertura-rea {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.indicador-cobertura-rea {
+  padding: 15px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: white;
+  text-align: center;
+}
+
+.indicador-cobertura-rea span {
+  display: block;
+  color: var(--gris);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.indicador-cobertura-rea strong {
+  display: block;
+  font-size: 28px;
+  color: var(--verde-oscuro);
+}
+
+.indicador-cobertura-rea.desarrollados strong {
+  color: var(--verde-unphu);
+}
+
+.indicador-cobertura-rea.pendientes strong {
+  color: #9a6700;
+}
+
+.encabezado-barra-cobertura-rea {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--verde-oscuro);
+}
+
+.barra-cobertura-rea {
+  width: 100%;
+  height: 12px;
+  background: #e1e9e6;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+
+.progreso-cobertura-rea {
+  height: 100%;
+  width: 0;
+  background: var(--verde-unphu);
+  border-radius: 20px;
+  transition: width 0.4s ease;
+}
+
+.contenedor-tabla-cobertura-rea {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tabla-cobertura-rea {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  background: white;
+}
+
+.tabla-cobertura-rea th,
+.tabla-cobertura-rea td {
+  padding: 12px;
+  border: 1px solid var(--borde);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.tabla-cobertura-rea th {
+  background: var(--verde-claro);
+  color: var(--verde-oscuro);
+  font-weight: bold;
+}
+
+.estado-rea-desarrollado {
+  color: var(--verde-unphu);
+  font-weight: bold;
+}
+
+.estado-rea-pendiente {
+  color: #9a6700;
+  font-weight: bold;
+}
+
+.estado-rea-no-verificado {
+  color: var(--gris);
+  font-weight: bold;
+}
+
+.mensaje-cobertura-rea {
+  margin-top: 18px;
+  padding: 14px;
+  border-radius: 7px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mensaje-cobertura-rea.completa {
+  background: var(--verde-claro);
+  border-left: 4px solid var(--verde-unphu);
+  color: var(--verde-oscuro);
+}
+
+.mensaje-cobertura-rea.incompleta {
+  background: #fff8e6;
+  border-left: 4px solid #d49a00;
+  color: #795500;
+}
+
+.mensaje-cobertura-rea.no-verificada {
+  background: #f0f3f5;
+  border-left: 4px solid var(--gris);
+  color: #455a64;
+}
+
+@media (max-width: 650px) {
+
+  .panel-cobertura-rea {
+    padding: 15px;
+  }
+
+  .resumen-cobertura-rea {
+    grid-template-columns: 1fr;
+  }
+
+  .indicador-cobertura-rea {
+    padding: 12px;
+  }
+
+  .tabla-cobertura-rea th,
+  .tabla-cobertura-rea td {
+    padding: 9px;
+    font-size: 13px;
+  }
+
+}
+
 </style>
 </head> 
 
@@ -1342,8 +1521,108 @@ VISTA FINAL DEL CRONOGRAMA
     recursos y bibliografía.
   </div>
 
-  <div id="contenidoCronogramaCompleto"></div>
-  <div id="accionesDescargaCronograma">
+ <div id="contenidoCronogramaCompleto"></div>
+
+<!-- ==================================================
+PANEL DE COBERTURA CURRICULAR DE LOS REA
+================================================== -->
+
+<div
+  id="panelCoberturaREA"
+  class="panel-cobertura-rea oculto"
+>
+
+  <h3>Cobertura curricular de los REA oficiales</h3>
+
+  <p class="descripcion-cobertura-rea">
+    Correspondencia entre los Resultados Esperados de
+    Aprendizaje (REA) oficiales y las actividades
+    formativas del cronograma de la asignatura.
+  </p>
+
+  <div class="resumen-cobertura-rea">
+
+    <div class="indicador-cobertura-rea">
+      <span>REA oficiales</span>
+      <strong id="totalREAOficiales">0</strong>
+    </div>
+
+    <div class="indicador-cobertura-rea desarrollados">
+      <span>REA desarrollados</span>
+      <strong id="totalREADesarrollados">0</strong>
+    </div>
+
+    <div class="indicador-cobertura-rea pendientes">
+      <span>REA pendientes</span>
+      <strong id="totalREAPendientes">0</strong>
+    </div>
+
+  </div>
+
+  <div class="encabezado-barra-cobertura-rea">
+
+    <span>Cobertura curricular</span>
+
+    <span id="porcentajeCoberturaREA">—</span>
+
+  </div>
+
+  <div
+    class="barra-cobertura-rea"
+    role="progressbar"
+    aria-label="Cobertura curricular de los REA"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    id="barraCoberturaREA"
+  >
+
+    <div
+      id="progresoCoberturaREA"
+      class="progreso-cobertura-rea"
+    ></div>
+
+  </div>
+
+  <div class="contenedor-tabla-cobertura-rea">
+
+    <table class="tabla-cobertura-rea">
+
+      <thead>
+        <tr>
+          <th>REA oficial</th>
+          <th>Estado de cobertura</th>
+          <th>Semanas y clases</th>
+          <th>Actividades vinculadas</th>
+        </tr>
+      </thead>
+
+      <tbody id="detalleCoberturaREA"></tbody>
+
+    </table>
+
+  </div>
+
+  <div
+    id="mensajeCoberturaREA"
+    class="mensaje-cobertura-rea oculto"
+    aria-live="polite"
+  ></div>
+
+  <div
+    id="clasesPendientesClasificacionREA"
+    class="oculto"
+  ></div>
+
+  <p class="nota">
+    La cobertura curricular representa la vinculación
+    documentada de los REA oficiales con las actividades
+    formativas planificadas. No constituye una medición
+    del logro efectivo de los aprendizajes del estudiante.
+  </p>
+
+</div>
+
+<div id="accionesDescargaCronograma">
     <button
       type="button"
       id="btnDescargarWord"
@@ -1400,11 +1679,11 @@ VISTA FINAL DEL CRONOGRAMA
   </button>
 </span>
     
-    <button
+ <button
   type="button"
   id="btnContinuarSistemaEvaluacion"
   class="btn-principal"
-  onclick="window.location.href='evaluacion.html'"
+  onclick="validarCoberturaAntesDeEvaluacion()"
 >
   Continuar al Sistema de Evaluación →
 </button>
@@ -3469,7 +3748,53 @@ let etapaActual = "etapa1";
 GUARDAR Y RECUPERAR PROGRESO
 ================================================== */
 
+function obtenerFirmaCurricular() {
+
+  const datosCurriculares = JSON.stringify({
+
+    configuracion: datosGuia.configuracion,
+
+    reaOficiales:
+      datosGuia.programa?.reaOficiales || [],
+
+    cronograma: datosGuia.cronograma || []
+
+  });
+
+  let hash = 2166136261;
+
+  for (
+    let i = 0;
+    i < datosCurriculares.length;
+    i++
+  ) {
+
+    hash = Math.imul(
+      hash ^ datosCurriculares.charCodeAt(i),
+      16777619
+    );
+
+  }
+
+  return datosCurriculares.length +
+    ":" + (hash >>> 0).toString(16);
+
+}
+  
 function guardarProgreso() {
+
+  /* INVALIDAR VALIDACIÓN CURRICULAR DESACTUALIZADA */
+
+  if (
+    datosGuia.validacionCoberturaREA &&
+    datosGuia.validacionCoberturaREA.firmaCurricular !==
+      obtenerFirmaCurricular()
+  ) {
+
+    delete datosGuia.validacionCoberturaREA;
+
+  }
+
   localStorage.setItem(
     "respaldoGuiaDocente",
     JSON.stringify({
@@ -3478,7 +3803,9 @@ function guardarProgreso() {
       etapaActual: etapaActual
     })
   );
+
 }
+  
   function guardarContenidoSemanaActual() {
 
   const campos =
@@ -4727,7 +5054,8 @@ function mostrarVistaFinalCronograma() {
   guardarContenidoSemanaActual();
 
   // PASO 1 COMPLETADO
-  datosGuia.cronogramaCompletado = true;
+  datosGuia.cronogramaCompletado =
+  verificarIntegridadCronograma().completo;
 
   // Garantizar que exista el objeto del Sistema de Evaluación
 // sin sobrescribir los datos que ya contiene.
@@ -4860,8 +5188,6 @@ const metodologiasInstitucionalesCompletas =
   diagnosticoMetodologiaHTML +
   metodologiasInstitucionales;
 
-
-
 const actividadesInstitucionales =
   Array.isArray(clase.metodologiasActividades)
     ? clase.metodologiasActividades
@@ -4944,8 +5270,6 @@ const actividadesInstitucionales =
         .join("<br><br>")
     : "";
 
-
-
       const actividadesInstitucionalesCompletas =
   diagnosticoActividadHTML +
   actividadesInstitucionales;  
@@ -4999,12 +5323,16 @@ filaClaseInstitucional.innerHTML =
   "</td>";
 
 cuerpoCronograma.appendChild(filaClaseInstitucional);
-               
+
       });
 
     }
 
   });
+
+  /* ACTUALIZAR COBERTURA CURRICULAR DE LOS REA */
+
+  mostrarCoberturaREA();
 
   window.scrollTo(0, 0);
 }
@@ -5013,6 +5341,367 @@ cuerpoCronograma.appendChild(filaClaseInstitucional);
 PREPARAR DATOS PARA EL SISTEMA DE EVALUACIÓN
 ================================================== */
 
+/* ==================================================
+VALIDAR COBERTURA CURRICULAR ANTES DE LA EVALUACIÓN
+================================================== */
+
+function verificarIntegridadCronograma() {
+
+  const totalSemanas =
+    Number(datosGuia.configuracion?.semanas);
+
+  const clasesPorSemana =
+    Number(datosGuia.configuracion?.clasesPorSemana);
+
+  const cronograma = Array.isArray(datosGuia.cronograma)
+    ? datosGuia.cronograma
+    : [];
+
+  const pendientes = [];
+
+  const esPostgradoVirtual =
+    datosGuia.configuracion?.tipoAsignatura === "postgrado" &&
+    datosGuia.configuracion?.modalidadPostgrado === "virtual";
+
+  const nombreClase =
+    esPostgradoVirtual ? "Bloque" : "Clase";
+
+  if (
+    !Number.isInteger(totalSemanas) ||
+    totalSemanas < 1 ||
+    !Number.isInteger(clasesPorSemana) ||
+    clasesPorSemana < 1
+  ) {
+
+    return {
+      completo: false,
+      pendientes: [
+        "La configuración académica está incompleta."
+      ]
+    };
+
+  }
+
+  for (
+    let numeroSemana = 1;
+    numeroSemana <= totalSemanas;
+    numeroSemana++
+  ) {
+
+    const coincidencias = cronograma.filter(
+      item => Number(item.semana) === numeroSemana
+    );
+
+    if (
+      coincidencias.length !== 1 ||
+      !Array.isArray(coincidencias[0]?.propuesta?.clases)
+    ) {
+
+      pendientes.push(
+        "Semana " + numeroSemana +
+        ": propuesta académica faltante o duplicada."
+      );
+
+      continue;
+
+    }
+
+    const clases = coincidencias[0].propuesta.clases;
+
+    if (clases.length !== clasesPorSemana) {
+
+      pendientes.push(
+        "Semana " + numeroSemana +
+        ": cantidad de clases o bloques incorrecta."
+      );
+
+    }
+
+    for (
+      let numeroClase = 1;
+      numeroClase <= clasesPorSemana;
+      numeroClase++
+    ) {
+
+      const coincidenciasClase = clases.filter(
+        item => Number(item.clase) === numeroClase
+      );
+
+      const clase = coincidenciasClase[0];
+
+      const identificacion =
+        "Semana " + numeroSemana +
+        " - " + nombreClase + " " + numeroClase;
+
+      if (
+        coincidenciasClase.length !== 1 ||
+        !String(clase?.contenido ?? "").trim()
+      ) {
+
+        pendientes.push(
+          identificacion +
+          ": contenido faltante o clase duplicada."
+        );
+
+        continue;
+
+      }
+
+      if (clase.esClaseExclusivamenteEvaluativa === false) {
+
+        const principales =
+          Array.isArray(clase.metodologiasActividades)
+            ? clase.metodologiasActividades
+            : [];
+
+        const adicionales =
+          Array.isArray(clase.actividadesAdicionales)
+            ? clase.actividadesAdicionales
+            : [];
+
+        const vinculadas = principales.flatMap(
+          actividad =>
+            Array.isArray(actividad.actividadesAdicionales)
+              ? actividad.actividadesAdicionales
+              : []
+        );
+
+        const actividades = [
+          ...principales,
+          ...adicionales,
+          ...vinculadas
+        ];
+
+        const tieneActividad = actividades.some(
+          actividad =>
+            String(actividad?.actividadFormativa ?? "").trim()
+        );
+
+        if (!tieneActividad) {
+
+          pendientes.push(
+            identificacion +
+            ": no contiene actividades formativas."
+          );
+
+        }
+
+      }
+
+    }
+
+  }
+
+  if (cronograma.length !== totalSemanas) {
+
+    pendientes.push(
+      "La cantidad de semanas del cronograma no coincide " +
+      "con la configuración de la asignatura."
+    );
+
+  }
+
+  return {
+    completo: pendientes.length === 0,
+    pendientes: pendientes
+  };
+
+}
+  
+function validarCoberturaAntesDeEvaluacion() {
+
+/* VERIFICAR CRONOGRAMA COMPLETO */
+
+const integridad = verificarIntegridadCronograma();
+
+if (!integridad.completo) {
+
+  alert(
+    "El cronograma presenta elementos pendientes:\n\n" +
+    integridad.pendientes.join("\n") +
+    "\n\nComplete o corrija estos elementos antes " +
+    "de continuar al sistema de evaluación."
+  );
+
+  return;
+
+}
+
+datosGuia.cronogramaCompletado = true;
+
+  const cobertura = obtenerCoberturaREA();
+
+  mostrarCoberturaREA();
+
+  /* VERIFICAR EXISTENCIA DE REA OFICIALES */
+
+  if (cobertura.totalREA === 0) {
+
+    alert(
+      "No se dispone de REA oficiales. " +
+      "Debe registrar los Resultados Esperados de " +
+      "Aprendizaje establecidos en el programa " +
+      "de la asignatura."
+    );
+
+    return;
+
+  }
+
+  /* VERIFICAR CLASIFICACIÓN DE LAS CLASES */
+
+  if (!cobertura.coberturaVerificable) {
+
+    alert(
+      "Existen " +
+      cobertura.clasesPendientesClasificacion.length +
+      " clases o bloques pendientes de clasificación.\n\n" +
+      "Complete su clasificación para verificar " +
+      "la cobertura curricular antes de continuar."
+    );
+
+    document.getElementById("panelCoberturaREA")
+      ?.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+
+    return;
+
+  }
+
+  /* VALIDAR COBERTURA INTEGRAL */
+
+  let justificacionDocente = "";
+
+  if (cobertura.totalPendientes > 0) {
+
+    const continuar = confirm(
+      "COBERTURA CURRICULAR INCOMPLETA\n\n" +
+      "REA oficiales: " + cobertura.totalREA + "\n" +
+      "REA desarrollados: " +
+      cobertura.totalDesarrollados + "\n" +
+      "REA pendientes: " +
+      cobertura.totalPendientes + "\n" +
+      "Cobertura: " +
+      cobertura.porcentajeCobertura.toFixed(2) +
+      " %\n\n" +
+      "REA pendientes de desarrollo:\n" +
+      cobertura.reaPendientes.join(", ") +
+      "\n\n" +
+      "Se recomienda revisar las actividades " +
+      "formativas del cronograma.\n\n" +
+      "¿Desea continuar bajo su responsabilidad " +
+      "académica y registrar una justificación?"
+    );
+
+    if (!continuar) {
+
+      document.getElementById("panelCoberturaREA")
+        ?.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+
+      return;
+
+    }
+
+    const justificacion = prompt(
+      "Indique la justificación académica para " +
+      "continuar con una cobertura curricular " +
+      "inferior al 100 %."
+    );
+
+    if (justificacion === null) {
+      return;
+    }
+
+    justificacionDocente = justificacion.trim();
+
+    if (!justificacionDocente) {
+
+      alert(
+        "Debe registrar una justificación académica " +
+        "para continuar."
+      );
+
+      return;
+
+    }
+
+  }
+
+  /* REGISTRAR VALIDACIÓN CURRICULAR */
+
+  const validacionAnterior =
+    datosGuia.validacionCoberturaREA;
+
+  datosGuia.validacionCoberturaREA = {
+
+    fechaValidacion: new Date().toISOString(),
+
+    firmaCurricular: obtenerFirmaCurricular(),
+
+    totalREA: cobertura.totalREA,
+
+    totalDesarrollados: cobertura.totalDesarrollados,
+
+    totalPendientes: cobertura.totalPendientes,
+
+    porcentajeCobertura: cobertura.porcentajeCobertura,
+
+    reaDesarrollados: [...cobertura.reaDesarrollados],
+
+    reaPendientes: [...cobertura.reaPendientes],
+
+    coberturaCompleta: cobertura.totalPendientes === 0,
+
+    coberturaVerificable: cobertura.coberturaVerificable,
+
+    continuacionExcepcional: cobertura.totalPendientes > 0,
+
+    justificacionDocente: justificacionDocente
+
+  };
+
+  /* GUARDAR VALIDACIÓN Y CONTINUAR */
+
+  try {
+
+    guardarProgreso();
+
+  } catch (error) {
+
+    if (validacionAnterior === undefined) {
+
+      delete datosGuia.validacionCoberturaREA;
+
+    } else {
+
+      datosGuia.validacionCoberturaREA =
+        validacionAnterior;
+
+    }
+
+    console.error(
+      "Error al guardar la validación curricular:",
+      error
+    );
+
+    alert(
+      "No fue posible guardar la validación " +
+      "de la cobertura curricular."
+    );
+
+    return;
+
+  }
+
+  window.location.href = "evaluacion.html";
+
+}
+  
 function prepararDatosSistemaEvaluacion(){
 
   if (!datosGuia.cronogramaCompletado) {
@@ -5663,12 +6352,484 @@ function obtenerCoberturaREA(semanaExcluir = null) {
     porcentajeCobertura: porcentajeCobertura,
     historialREA: historialREA,
     clasesPendientesClasificacion: clasesPendientesClasificacion,
-    coberturaVerificable: clasesPendientesClasificacion.length === 0
+        coberturaVerificable: clasesPendientesClasificacion.length === 0
   };
 
 }
 
 
+/* ==================================================
+VISUALIZAR COBERTURA CURRICULAR DE LOS REA
+================================================== */
+
+function mostrarCoberturaREA() {
+
+  const panel =
+    document.getElementById("panelCoberturaREA");
+
+  if (!panel) {
+    return;
+  }
+
+  const cobertura = obtenerCoberturaREA();
+
+  const esPostgradoVirtual =
+    datosGuia.configuracion?.tipoAsignatura === "postgrado" &&
+    datosGuia.configuracion?.modalidadPostgrado === "virtual";
+
+  const nombreClase =
+    esPostgradoVirtual ? "Bloque" : "Clase";
+
+  /* INDICADORES GENERALES */
+
+  document.getElementById("totalREAOficiales")
+    .textContent = cobertura.totalREA;
+
+  document.getElementById("totalREADesarrollados")
+    .textContent = cobertura.totalDesarrollados;
+
+  document.getElementById("totalREAPendientes")
+    .textContent = cobertura.totalPendientes;
+
+  /* PORCENTAJE Y BARRA DE PROGRESO */
+
+  const porcentaje = cobertura.porcentajeCobertura;
+
+  document.getElementById("porcentajeCoberturaREA")
+    .textContent = porcentaje === null
+      ? "No disponible"
+      : porcentaje.toFixed(2) + " %";
+
+  document.getElementById("progresoCoberturaREA")
+    .style.width = (porcentaje ?? 0) + "%";
+
+  const barra =
+    document.getElementById("barraCoberturaREA");
+
+  if (porcentaje === null) {
+
+    barra.removeAttribute("aria-valuenow");
+
+  } else {
+
+    barra.setAttribute("aria-valuenow", porcentaje);
+
+  }
+
+  /* DETALLE DE LOS REA OFICIALES */
+
+  const cuerpoTabla =
+    document.getElementById("detalleCoberturaREA");
+
+  cuerpoTabla.replaceChildren();
+
+  const codigosOficiales = [
+    ...cobertura.reaDesarrollados,
+    ...cobertura.reaPendientes
+  ];
+
+  const reaOficiales =
+    Array.isArray(datosGuia.programa?.reaOficiales)
+      ? datosGuia.programa.reaOficiales
+      : [];
+
+  const codigosOrdenados = [
+    ...new Set(
+      reaOficiales
+        .map(rea => String(rea.codigo ?? "").trim())
+        .filter(codigo => codigosOficiales.includes(codigo))
+    )
+  ];
+
+  codigosOrdenados.forEach(codigo => {
+
+    const actividades =
+      cobertura.historialREA.filter(actividad =>
+        actividad.codigosREA.includes(codigo)
+      );
+
+    const desarrollado =
+      cobertura.reaDesarrollados.includes(codigo);
+
+    const ubicaciones = [
+      ...new Set(
+        actividades
+          .slice()
+          .sort((a, b) =>
+            Number(a.semana) - Number(b.semana) ||
+            Number(a.clase) - Number(b.clase)
+          )
+          .map(actividad =>
+            "Semana " + actividad.semana +
+            " - " + nombreClase + " " + actividad.clase
+          )
+      )
+    ];
+
+    const fila = document.createElement("tr");
+
+    /* CÓDIGO OFICIAL */
+
+    const celdaCodigo = document.createElement("td");
+
+    celdaCodigo.textContent = codigo;
+
+    fila.appendChild(celdaCodigo);
+
+    /* ESTADO DE COBERTURA */
+
+    const celdaEstado = document.createElement("td");
+
+    if (desarrollado) {
+
+      celdaEstado.textContent = "Desarrollado";
+
+      celdaEstado.className =
+        "estado-rea-desarrollado";
+
+    } else if (!cobertura.coberturaVerificable) {
+
+      celdaEstado.textContent = "No verificado";
+
+      celdaEstado.className =
+        "estado-rea-no-verificado";
+
+    } else {
+
+      celdaEstado.textContent = "Pendiente";
+
+      celdaEstado.className =
+        "estado-rea-pendiente";
+
+    }
+
+    fila.appendChild(celdaEstado);
+
+    /* SEMANAS Y CLASES */
+
+    const celdaUbicaciones =
+      document.createElement("td");
+
+    celdaUbicaciones.textContent =
+      ubicaciones.length > 0
+        ? ubicaciones.join("; ")
+        : "—";
+
+    fila.appendChild(celdaUbicaciones);
+
+    /* CANTIDAD DE ACTIVIDADES VINCULADAS */
+
+    const celdaActividades =
+      document.createElement("td");
+
+    celdaActividades.textContent =
+      actividades.length;
+
+    fila.appendChild(celdaActividades);
+
+    cuerpoTabla.appendChild(fila);
+
+  });
+
+  /* MENSAJE DE VALIDACIÓN */
+
+  const mensaje =
+    document.getElementById("mensajeCoberturaREA");
+
+  mensaje.className = "mensaje-cobertura-rea";
+
+  if (cobertura.totalREA === 0) {
+
+    mensaje.classList.add("no-verificada");
+
+    mensaje.textContent =
+      "No se dispone de REA oficiales para calcular " +
+      "la cobertura curricular de la asignatura.";
+
+  } else if (!cobertura.coberturaVerificable) {
+
+    mensaje.classList.add("no-verificada");
+
+    mensaje.textContent =
+      "La cobertura curricular es provisional. " +
+      "Existen " +
+      cobertura.clasesPendientesClasificacion.length +
+      " clases o bloques de actividades pendientes " +
+      "de clasificación. Los REA pendientes podrían " +
+      "estar desarrollados en dichas clases.";
+
+  } else if (cobertura.totalPendientes === 0) {
+
+    mensaje.classList.add("completa");
+
+    mensaje.textContent =
+      "Se ha alcanzado una cobertura curricular " +
+      "documentada del 100 % de los REA oficiales " +
+      "mediante las actividades formativas del cronograma.";
+
+  } else {
+
+    mensaje.classList.add("incompleta");
+
+    mensaje.textContent =
+      "Se identificaron " +
+      cobertura.totalPendientes +
+      " REA oficiales sin actividades formativas " +
+      "vinculadas: " +
+      cobertura.reaPendientes.join(", ") +
+      ". Revise el cronograma y las oportunidades " +
+      "de alineación curricular antes de continuar.";
+
+  }
+
+  /* REVISIÓN Y RECTIFICACIÓN DE CLASIFICACIONES */
+
+const contenedorClasificacion =
+  document.getElementById(
+    "clasesPendientesClasificacionREA"
+  );
+
+const estabaAbierto =
+  contenedorClasificacion.querySelector("details")?.open
+  ?? false;
+
+contenedorClasificacion.replaceChildren();
+
+contenedorClasificacion.classList.add("oculto");
+
+const clasesParaClasificar = [];
+
+datosGuia.cronograma.forEach(semana => {
+
+  if (!Array.isArray(semana.propuesta?.clases)) {
+    return;
+  }
+
+  semana.propuesta.clases.forEach(clase => {
+
+    clasesParaClasificar.push({
+      semana: semana.semana,
+      clase: clase.clase,
+      contenido: clase.contenido || "",
+      clasificacion: clase.esClaseExclusivamenteEvaluativa
+    });
+
+  });
+
+});
+
+if (clasesParaClasificar.length > 0) {
+
+  const detalles = document.createElement("details");
+
+  detalles.open =
+    estabaAbierto ||
+    cobertura.clasesPendientesClasificacion.length > 0;
+
+  const titulo = document.createElement("summary");
+
+  titulo.textContent =
+    "Revisar o rectificar la clasificación de " +
+    "las clases o bloques (" +
+    clasesParaClasificar.length + ")";
+
+  titulo.style.fontWeight = "bold";
+  titulo.style.color = "var(--verde-oscuro)";
+  titulo.style.cursor = "pointer";
+
+  detalles.appendChild(titulo);
+
+  const instrucciones = document.createElement("p");
+
+  instrucciones.className = "nota";
+
+  instrucciones.textContent =
+    "Revise la clasificación de cada clase o bloque. " +
+    "Puede corregir la clasificación propuesta por la IA " +
+    "o establecida anteriormente por el docente.";
+
+  detalles.appendChild(instrucciones);
+
+  clasesParaClasificar.forEach(item => {
+
+    const tarjeta = document.createElement("div");
+
+    tarjeta.className = "resumen-esquema";
+
+    const encabezado = document.createElement("strong");
+
+    encabezado.textContent =
+      "Semana " + item.semana +
+      " - " + nombreClase + " " + item.clase;
+
+    tarjeta.appendChild(encabezado);
+
+    const contenido = document.createElement("p");
+
+    contenido.textContent =
+      item.contenido || "Contenido no disponible.";
+
+    tarjeta.appendChild(contenido);
+
+    const selector = document.createElement("select");
+
+    selector.setAttribute(
+      "aria-label",
+      "Clasificar semana " + item.semana +
+      ", " + nombreClase + " " + item.clase
+    );
+
+    const opciones = [
+      {
+        valor: "",
+        texto: "Pendiente de clasificación"
+      },
+      {
+        valor: "formativa",
+        texto: "Con desarrollo formativo"
+      },
+      {
+        valor: "evaluativa",
+        texto: "Exclusivamente evaluativa"
+      }
+    ];
+
+    opciones.forEach(opcion => {
+
+      const elemento = document.createElement("option");
+
+      elemento.value = opcion.valor;
+      elemento.textContent = opcion.texto;
+
+      if (opcion.valor === "") {
+        elemento.disabled = true;
+      }
+
+      selector.appendChild(elemento);
+
+    });
+
+    selector.value =
+      item.clasificacion === true
+        ? "evaluativa"
+        : item.clasificacion === false
+          ? "formativa"
+          : "";
+
+    selector.addEventListener("change", () => {
+
+      if (!selector.value) {
+        return;
+      }
+
+      clasificarClaseCoberturaREA(
+        item.semana,
+        item.clase,
+        selector.value === "evaluativa"
+      );
+
+    });
+
+    tarjeta.appendChild(selector);
+
+    detalles.appendChild(tarjeta);
+
+  });
+
+  contenedorClasificacion.appendChild(detalles);
+
+  contenedorClasificacion.classList.remove("oculto");
+
+}
+  /* MOSTRAR PANEL */
+
+  panel.classList.remove("oculto");
+
+}
+
+function clasificarClaseCoberturaREA(
+  numeroSemana,
+  numeroClase,
+  esExclusivamenteEvaluativa
+) {
+
+  if (typeof esExclusivamenteEvaluativa !== "boolean") {
+    return;
+  }
+
+  const semana = datosGuia.cronograma.find(
+    item => Number(item.semana) === Number(numeroSemana)
+  );
+
+  const clase = semana?.propuesta?.clases?.find(
+    item => Number(item.clase) === Number(numeroClase)
+  );
+
+  if (!clase) {
+    alert("No fue posible localizar la clase o bloque.");
+    mostrarCoberturaREA();
+    return;
+  }
+
+  const clasificacionAnterior =
+    clase.esClaseExclusivamenteEvaluativa;
+
+  if (clasificacionAnterior === esExclusivamenteEvaluativa) {
+    return;
+  }
+
+  const confirmacion = confirm(
+    "¿Confirma la clasificación de esta clase o bloque como " +
+    (
+      esExclusivamenteEvaluativa
+        ? "exclusivamente evaluativo?"
+        : "con desarrollo formativo?"
+    )
+  );
+
+  if (!confirmacion) {
+    mostrarCoberturaREA();
+    return;
+  }
+
+  const validacionAnterior =
+    datosGuia.validacionCoberturaREA;
+
+  clase.esClaseExclusivamenteEvaluativa =
+    esExclusivamenteEvaluativa;
+
+  delete datosGuia.validacionCoberturaREA;
+
+  try {
+
+    guardarProgreso();
+
+  } catch (error) {
+
+    if (clasificacionAnterior === undefined) {
+      delete clase.esClaseExclusivamenteEvaluativa;
+    } else {
+      clase.esClaseExclusivamenteEvaluativa =
+        clasificacionAnterior;
+    }
+
+    if (validacionAnterior !== undefined) {
+      datosGuia.validacionCoberturaREA =
+        validacionAnterior;
+    }
+
+    console.error(
+      "Error al guardar la clasificación:",
+      error
+    );
+
+    alert("No fue posible guardar la clasificación.");
+
+  }
+
+  mostrarCoberturaREA();
+
+}
 let generacionSemanaEnCurso = false;
 
 async function generarPropuestaSemana(){
